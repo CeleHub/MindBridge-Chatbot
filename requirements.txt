@@ -5,3 +5,4 @@ lime
 matplotlib
 google-generativeai
 python-dotenv
+groq

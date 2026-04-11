@@ -75,10 +75,15 @@ with st.sidebar:
         st.success("👨‍💻 Admin Mode Active")
     
     st.markdown("---")
-    st.markdown("### Quick Tips")
-    st.write("• Be open about your feelings")
-    st.write("• Ask for a mindfulness exercise")
-    st.write("• Everything is anonymous")
+    st.markdown("### AI System Status")
+    # Determine current engine based on last message or general status
+    current_engine = "Gemini (Primary)"
+    if st.session_state.messages:
+        last_msg = st.session_state.messages[-1]
+        if last_msg["role"] == "assistant":
+            current_engine = last_msg.get("engine", "Gemini (Primary)")
+    
+    st.info(f"**Active Engine:** {current_engine}")
     
     if st.button("Clear Conversation"):
         st.session_state.messages = []
@@ -103,8 +108,12 @@ def handle_input(prompt):
     
     # 2. Get LLM Response
     with st.spinner("MindEase is thinking..."):
-        response = chat_engine.get_response(prompt, predicted_emotion)
-        st.session_state.messages.append({"role": "assistant", "content": response})
+        response, engine = chat_engine.get_response(prompt, predicted_emotion)
+        st.session_state.messages.append({
+            "role": "assistant", 
+            "content": response,
+            "engine": engine
+        })
     
     # Cleanup
     plt.close(lime_fig)
@@ -165,6 +174,8 @@ else:
             for message in st.session_state.messages:
                 with st.chat_message(message["role"]):
                     st.markdown(message["content"])
+                    if "engine" in message:
+                        st.caption(f"Delivered via: {message['engine']}")
 
     # 3. CHAT INPUT (Pinned at the bottom)
     if prompt := st.chat_input("How are you feeling today?", key="chat_input"):
