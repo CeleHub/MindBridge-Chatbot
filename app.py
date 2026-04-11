@@ -61,6 +61,7 @@ if "last_metrics" not in st.session_state:
 
 # Check for Admin Mode via Query Parameters (?admin=true)
 is_admin = st.query_params.get("admin") == "true"
+has_history = len(st.session_state.messages) > 0
 
 # --- SIDEBAR ---
 with st.sidebar:
@@ -84,47 +85,8 @@ with st.sidebar:
         st.session_state.last_metrics = None
         st.rerun()
 
-# --- MAIN UI HEADER (Fixed at top) ---
-st.title("🌿 Welcome to MindEase")
-st.markdown("Your 24/7 AI companion for mental well-being and university life support.")
-st.markdown("---")
-
-# Layout Configuration
-if is_admin:
-    chat_col, dash_col = st.columns([1.5, 1], gap="large")
-else:
-    chat_col = st.container()
-
-# 1. ADMIN DASHBOARD (Right Column)
-if is_admin:
-    with dash_col:
-        st.subheader("🔍 Explainability Dashboard")
-        st.markdown("Internal metrics from the local NLP model.")
-        dash_placeholder = st.empty()
-        
-        # Display persistent metrics if available
-        if st.session_state.last_metrics:
-            metrics = st.session_state.last_metrics
-            with dash_placeholder.container():
-                st.markdown(f"**Predicted State:** `{metrics['emotion']}`")
-                st.write("Confidence Scores:")
-                st.bar_chart(metrics['probs'])
-                st.write("Feature Importance (LIME):")
-                st.pyplot(metrics['fig'])
-        else:
-            dash_placeholder.info("Send a message to see analysis.")
-
-# 2. CHAT HISTORY (Middle, Scrollable)
-with chat_col:
-    # Use a scrollable container for history to keep header and input fixed
-    with st.container(height=500, border=False):
-        for message in st.session_state.messages:
-            with st.chat_message(message["role"]):
-                st.markdown(message["content"])
-
-# 3. CHAT INPUT (Pinned at the bottom of the viewport)
-if prompt := st.chat_input("How are you feeling today?"):
-    # Clear last metrics if needed (optional)
+# --- HELPER: Process Input ---
+def handle_input(prompt):
     st.session_state.messages.append({"role": "user", "content": prompt})
     
     # 1. Prediction & Explainability (Internal)
@@ -144,25 +106,83 @@ if prompt := st.chat_input("How are you feeling today?"):
         response = chat_engine.get_response(prompt, predicted_emotion)
         st.session_state.messages.append({"role": "assistant", "content": response})
     
-    # Cleanup Matplotlib figure to prevent memory growth
+    # Cleanup
     plt.close(lime_fig)
-    
-    # Force rerun to update all UI components simultaneously
     st.rerun()
 
+# --- UI LOGIC: HERO vs. CHAT ---
+
+if not has_history:
+    # 🌟 HERO START STATE (Centered)
+    # Horizontal centering
+    _, center_col, _ = st.columns([1, 4, 1])
+    
+    with center_col:
+        # Vertical spacing
+        for _ in range(5):
+            st.write("")
+            
+        st.markdown("<h1 style='text-align: center; font-size: 3rem;'>🌿 MindEase AI</h1>", unsafe_allow_html=True)
+        st.markdown("<h3 style='text-align: center; color: #7f8c8d;'>What's on your mind today?</h3>", unsafe_allow_html=True)
+        st.write("")
+        
+        # Centered input bar
+        if prompt := st.chat_input("How are you feeling today?", key="hero_input"):
+            handle_input(prompt)
+            
+        st.markdown("<p style='text-align: center; color: #bdc3c7; font-size: 0.8rem; margin-top: 2rem;'>Your 24/7 companion for mental well-being and university life support.</p>", unsafe_allow_html=True)
+
+else:
+    # 💬 CHAT ACTIVE STATE (Standard Layout)
+    st.markdown("### 🌿 MindEase AI")
+    st.markdown("---")
+    
+    # Layout with optional Admin Dashboard
+    if is_admin:
+        chat_col, dash_col = st.columns([1.5, 1], gap="large")
+    else:
+        chat_col = st.container()
+
+    # 1. ADMIN DASHBOARD (Right Column)
+    if is_admin:
+        with dash_col:
+            st.subheader("🔍 Explainability Dashboard")
+            dash_placeholder = st.empty()
+            if st.session_state.last_metrics:
+                metrics = st.session_state.last_metrics
+                with dash_placeholder.container():
+                    st.markdown(f"**Predicted State:** `{metrics['emotion']}`")
+                    st.write("Confidence Scores:")
+                    st.bar_chart(metrics['probs'])
+                    st.write("Feature Importance (LIME):")
+                    st.pyplot(metrics['fig'])
+            else:
+                dash_placeholder.info("Send a message to see analysis.")
+
+    # 2. CHAT HISTORY (Middle, Scrollable)
+    with chat_col:
+        with st.container(height=500, border=False):
+            for message in st.session_state.messages:
+                with st.chat_message(message["role"]):
+                    st.markdown(message["content"])
+
+    # 3. CHAT INPUT (Pinned at the bottom)
+    if prompt := st.chat_input("How are you feeling today?", key="chat_input"):
+        handle_input(prompt)
+
 # --- AUTO-FOCUS HACK ---
-# This small JS snippet finds the chat input and focuses it automatically on load
 components.html(
-    """
+    f"""
     <script>
-        window.onload = function() {
-            setTimeout(function() {
+        window.onload = function() {{
+            setTimeout(function() {{
+                const inputId = "{'hero_input' if not has_history else 'chat_input'}";
                 const inputs = window.parent.document.querySelectorAll('textarea[data-testid="stChatInputTextArea"]');
-                if (inputs.length > 0) {
-                    inputs[0].focus();
-                }
-            }, 500); // Small delay to ensure Streamlit has finished rendering
-        }
+                if (inputs.length > 0) {{
+                    inputs[inputs.length - 1].focus();
+                }}
+            }}, 500);
+        }}
     </script>
     """,
     height=0,
