@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import os
 import matplotlib.pyplot as plt
 from ml.predictor import EmotionPredictor
@@ -148,3 +149,21 @@ if prompt := st.chat_input("How are you feeling today?"):
     
     # Force rerun to update all UI components simultaneously
     st.rerun()
+
+# --- AUTO-FOCUS HACK ---
+# This small JS snippet finds the chat input and focuses it automatically on load
+components.html(
+    """
+    <script>
+        window.onload = function() {
+            setTimeout(function() {
+                const inputs = window.parent.document.querySelectorAll('textarea[data-testid="stChatInputTextArea"]');
+                if (inputs.length > 0) {
+                    inputs[0].focus();
+                }
+            }, 500); // Small delay to ensure Streamlit has finished rendering
+        }
+    </script>
+    """,
+    height=0,
+)
