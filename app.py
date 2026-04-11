@@ -52,6 +52,21 @@ except Exception as e:
     st.error(f"Error loading models: {e}. Please ensure you have run `python ml/train_model.py` first.")
     st.stop()
 
+# Initialize session state for chat and metrics
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "last_metrics" not in st.session_state:
+    st.session_state.last_metrics = None
+
+# Check for Admin Mode via Query Parameters (?admin=true)
+is_admin = st.query_params.get("admin") == "true"
+
+# Column layout adjusts based on Admin Mode
+if is_admin:
+    chat_col, dash_col = st.columns([1.5, 1], gap="large")
+else:
+    chat_col = st.container() # Just a container for full-width chat
+
 # --- SIDEBAR ---
 with st.sidebar:
     st.image("logo.png", width=150)
@@ -59,6 +74,10 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### About the Project")
     st.caption("A textual conversational agent for university students using NLP, ML, and CBT principles.")
+    
+    if is_admin:
+        st.success("👨‍💻 Admin Mode Active")
+    
     st.markdown("---")
     st.markdown("### Quick Tips")
     st.write("• Be open about your feelings")
@@ -67,6 +86,7 @@ with st.sidebar:
     
     if st.button("Clear Conversation"):
         st.session_state.messages = []
+        st.session_state.last_metrics = None
         st.rerun()
 
 # --- MAIN UI ---
@@ -74,21 +94,26 @@ st.title("🌿 Welcome to MindEase")
 st.markdown("Your 24/7 AI companion for mental well-being and university life support.")
 st.markdown("---")
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+# Conditional Admin Dashboard Rendering
+if is_admin:
+    with dash_col:
+        st.subheader("🔍 Explainability Dashboard")
+        st.markdown("Internal metrics from the local NLP model.")
+        dash_placeholder = st.empty()
+        
+        # Display persistent metrics if available
+        if st.session_state.last_metrics:
+            metrics = st.session_state.last_metrics
+            with dash_placeholder.container():
+                st.markdown(f"**Predicted State:** `{metrics['emotion']}`")
+                st.write("Confidence Scores:")
+                st.bar_chart(metrics['probs'])
+                st.write("Feature Importance (LIME):")
+                st.pyplot(metrics['fig'])
+        else:
+            dash_placeholder.info("Send a message to see analysis.")
 
-# Column layout
-chat_col, dash_col = st.columns([1.5, 1], gap="large")
-
-with dash_col:
-    st.subheader("🔍 Explainability Dashboard")
-    st.markdown("Internal metrics from the local NLP model.")
-    dash_placeholder = st.empty()
-    
-    # Static info if no message yet
-    if not st.session_state.messages:
-        dash_placeholder.info("Send a message to see the model's emotional analysis and word importance (LIME).")
-
+# Chat Interface in chat_col (or main container)
 with chat_col:
     # Display chat history
     for message in st.session_state.messages:
@@ -105,17 +130,22 @@ with chat_col:
             predicted_emotion, probabilities = predictor.predict(prompt)
             lime_fig = predictor.explain(prompt)
             
-            # Update Dashboard in the right column
-            with dash_placeholder.container():
-                st.markdown(f"**Predicted State:** `{predicted_emotion}`")
-                
-                # Confidence Bars
-                st.write("Confidence Scores:")
-                st.bar_chart(probabilities)
-                
-                st.write("Feature Importance (LIME):")
-                st.pyplot(lime_fig)
-                plt.close(lime_fig) # Free memory
+            # Store in session state for persistence
+            st.session_state.last_metrics = {
+                "emotion": predicted_emotion,
+                "probs": probabilities,
+                "fig": lime_fig
+            }
+            
+            # Update Dashboard immediately if in admin mode
+            if is_admin:
+                with dash_placeholder.container():
+                    st.markdown(f"**Predicted State:** `{predicted_emotion}`")
+                    st.write("Confidence Scores:")
+                    st.bar_chart(probabilities)
+                    st.write("Feature Importance (LIME):")
+                    st.pyplot(lime_fig)
+                    plt.close(lime_fig)
 
         # 2. Get LLM Response
         with st.spinner("MindEase is thinking..."):
