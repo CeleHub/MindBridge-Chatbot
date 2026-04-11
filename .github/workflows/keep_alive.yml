@@ -1,0 +1,17 @@
+name: Keep Alive
+
+on:
+  schedule:
+    # Runs every 6 hours (0, 6, 12, 18 UTC)
+    - cron: '0 */6 * * *'
+  workflow_dispatch: # Allows manual run for testing
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Streamlit App
+        run: |
+          # Replace 'your-app-url' with your actual Streamlit URL
+          # Replace 'celestine-mindease-ai.streamlit.app' once you have the link
+          curl -I https://celestine-mindease-ai.streamlit.app || echo "App pinged!"
