@@ -12,7 +12,7 @@ __pycache__/
 .env
 
 # Model Artifacts (Serialized files)
-*.pkl
+
 
 # macOS System Files
 .DS_Store
