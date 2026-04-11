@@ -1,0 +1,29 @@
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Sensitive Data
+.env
+
+# Model Artifacts (Serialized files)
+*.pkl
+
+# macOS System Files
+.DS_Store
+
+# Streamlit/IDE Specific
+.streamlit/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project specific
+test_all.py
+*.log

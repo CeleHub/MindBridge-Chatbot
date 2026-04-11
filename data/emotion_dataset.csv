@@ -1,0 +1,33 @@
+text,label
+"I have so many assignments due tomorrow and I haven't started.",Anxiety
+"I can't sleep because I'm so worried about my exams.",Anxiety
+"My heart races every time I think about my grades.",Anxiety
+"I feel like I'm drowning in coursework.",Anxiety
+"I'm terrified of failing this semester.",Anxiety
+"I have been feeling really down for the past few weeks.",Depression
+"Nothing makes me happy anymore, not even my favorite hobbies.",Depression
+"I feel completely hopeless about my future.",Depression
+"I just have no energy to get out of bed in the morning.",Depression
+"I feel so empty inside.",Depression
+"I am so stressed out with the project deadline.",Stress
+"My group members are not contributing and it's stressing me out.",Stress
+"I have a headache from looking at the screen all day.",Stress
+"Juggling a part-time job and university is just too much pressure.",Stress
+"I need a break, my brain is completely fried.",Stress
+"I had a normal day today, went to class and had lunch.",Neutral
+"The weather is nice today.",Neutral
+"I am going to the library to read a book.",Neutral
+"What time does the lecture start?",Neutral
+"I need to buy some groceries later.",Neutral
+"I'm so worried I'm going to mess up my presentation.",Anxiety
+"Nobody understands what I'm going through.",Depression
+"I can't take this pressure anymore.",Stress
+"Can we meet up for group study?",Neutral
+"I feel constantly exhausted, no matter how much I sleep.",Depression
+"Just the thought of logging into the portal gives me a panic attack.",Anxiety
+"There's just too much reading for this course.",Stress
+"I bought a new notebook for the semester.",Neutral
+"I always feel like I'm not good enough compared to my classmates.",Depression
+"The exam is tomorrow and my mind is completely blank.",Anxiety
+"I am frustrated with the amount of work we have.",Stress
+"I am looking for the campus cafeteria.",Neutral
