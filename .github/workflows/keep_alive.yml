@@ -14,4 +14,4 @@ jobs:
         run: |
           # Replace 'your-app-url' with your actual Streamlit URL
           # Replace 'celestine-mindease-ai.streamlit.app' once you have the link
-          curl -I https://celestine-mindease-ai.streamlit.app || echo "App pinged!"
+          curl -I https://mindease-ai.streamlit.app/ || echo "App pinged!"
