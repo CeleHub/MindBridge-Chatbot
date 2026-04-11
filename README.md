@@ -81,5 +81,5 @@ Developed as a Final Year Project, this study focuses on:
 MindEase AI is an academic project designed for **triage and supplementary support**. It is NOT a replacement for professional clinical help. If you are in immediate danger, please contact local emergency services or a crisis hotline.
 
 ---
-**Maintained by Celestine & Antigravity AI.**  
+**Maintained by Celestine & Murphy.**  
 *April 2026*
