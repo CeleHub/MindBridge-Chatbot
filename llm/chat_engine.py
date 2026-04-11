@@ -45,4 +45,8 @@ class CBTChatEngine:
             response = self.chat_session.send_message(prompt)
             return response.text
         except Exception as e:
-            return f"I'm sorry, I encountered an error connecting to my thought engine. (Error: {str(e)})"
+            error_msg = str(e)
+            if "429" in error_msg or "quota" in error_msg.lower():
+                return ("I'm currently pausing for a moment because the limit of the Gemini API granted to me has reached. "
+                        "Please hang in there and try sending your message again in a minute—I'll be right here!")
+            return f"I'm sorry, I encountered an unexpected error connecting to my thought engine: {error_msg}"
