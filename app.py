@@ -61,12 +61,6 @@ if "last_metrics" not in st.session_state:
 # Check for Admin Mode via Query Parameters (?admin=true)
 is_admin = st.query_params.get("admin") == "true"
 
-# Column layout adjusts based on Admin Mode
-if is_admin:
-    chat_col, dash_col = st.columns([1.5, 1], gap="large")
-else:
-    chat_col = st.container() # Just a container for full-width chat
-
 # --- SIDEBAR ---
 with st.sidebar:
     st.image("logo.png", width=150)
@@ -89,12 +83,18 @@ with st.sidebar:
         st.session_state.last_metrics = None
         st.rerun()
 
-# --- MAIN UI ---
+# --- MAIN UI HEADER (Fixed at top) ---
 st.title("🌿 Welcome to MindEase")
 st.markdown("Your 24/7 AI companion for mental well-being and university life support.")
 st.markdown("---")
 
-# Conditional Admin Dashboard Rendering
+# Layout Configuration
+if is_admin:
+    chat_col, dash_col = st.columns([1.5, 1], gap="large")
+else:
+    chat_col = st.container()
+
+# 1. ADMIN DASHBOARD (Right Column)
 if is_admin:
     with dash_col:
         st.subheader("🔍 Explainability Dashboard")
@@ -113,45 +113,38 @@ if is_admin:
         else:
             dash_placeholder.info("Send a message to see analysis.")
 
-# Chat Interface in chat_col (or main container)
+# 2. CHAT HISTORY (Middle, Scrollable)
 with chat_col:
-    # Display chat history
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+    # Use a scrollable container for history to keep header and input fixed
+    with st.container(height=500, border=False):
+        for message in st.session_state.messages:
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
 
-    # Chat Input
-    if prompt := st.chat_input("How are you feeling today?"):
-        st.chat_message("user").markdown(prompt)
-        st.session_state.messages.append({"role": "user", "content": prompt})
-
-        # 1. Prediction & Explainability
-        with st.spinner("Analyzing emotional context..."):
-            predicted_emotion, probabilities = predictor.predict(prompt)
-            lime_fig = predictor.explain(prompt)
-            
-            # Store in session state for persistence
-            st.session_state.last_metrics = {
-                "emotion": predicted_emotion,
-                "probs": probabilities,
-                "fig": lime_fig
-            }
-            
-            # Update Dashboard immediately if in admin mode
-            if is_admin:
-                with dash_placeholder.container():
-                    st.markdown(f"**Predicted State:** `{predicted_emotion}`")
-                    st.write("Confidence Scores:")
-                    st.bar_chart(probabilities)
-                    st.write("Feature Importance (LIME):")
-                    st.pyplot(lime_fig)
-                    plt.close(lime_fig)
-
-        # 2. Get LLM Response
-        with st.spinner("MindEase is thinking..."):
-            response = chat_engine.get_response(prompt, predicted_emotion)
-        
-        with st.chat_message("assistant"):
-            st.markdown(response)
-        
+# 3. CHAT INPUT (Pinned at the bottom of the viewport)
+if prompt := st.chat_input("How are you feeling today?"):
+    # Clear last metrics if needed (optional)
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    
+    # 1. Prediction & Explainability (Internal)
+    with st.spinner("Analyzing emotional context..."):
+        predicted_emotion, probabilities = predictor.predict(prompt)
+        lime_fig = predictor.explain(prompt)
+    
+        # Persist metrics in session state
+        st.session_state.last_metrics = {
+            "emotion": predicted_emotion,
+            "probs": probabilities,
+            "fig": lime_fig
+        }
+    
+    # 2. Get LLM Response
+    with st.spinner("MindEase is thinking..."):
+        response = chat_engine.get_response(prompt, predicted_emotion)
         st.session_state.messages.append({"role": "assistant", "content": response})
+    
+    # Cleanup Matplotlib figure to prevent memory growth
+    plt.close(lime_fig)
+    
+    # Force rerun to update all UI components simultaneously
+    st.rerun()
