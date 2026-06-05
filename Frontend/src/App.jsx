@@ -521,7 +521,7 @@ function App() {
         <div>
           {/* Header & Logo */}
           <div className="sidebar-header">
-            <img src="/logo.png" alt="MTU MindBridge Logo" className="sidebar-logo" />
+            <img src="/MTU-logo.jpg" alt="MTU MindBridge Logo" className="sidebar-logo" />
             <div>
               <h1 className="logo-title">MTU MindBridge</h1>
               <p className="logo-subtitle">MTU Student Triage Companion</p>
@@ -649,7 +649,7 @@ function App() {
               /* MOCKUP WELCOME LANDING STATE */
               <div className="welcome-container">
                 <div className="welcome-logo-wrapper">
-                  <img src="/logo.png" alt="MTU MindBridge Logo" className="welcome-logo" />
+                  <img src="/MTU-logo.jpg" alt="MTU MindBridge Logo" className="welcome-logo" />
                 </div>
                 <h2 className="welcome-title">
                   How are you feeling today{user ? `, ${user.first_name}` : ''}?
