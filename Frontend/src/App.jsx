@@ -12,38 +12,212 @@ import {
   ExternalLink, 
   AlertTriangle,
   ChevronRight,
-  MessageSquare
+  MessageSquare,
+  BookOpen,
+  Wind,
+  Moon,
+  Smile,
+  LogOut,
+  Plus,
+  Trash,
+  Mic,
+  ArrowUp,
+  Check,
+  Info
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
 
 function App() {
+  // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
+  const [activeTab, setActiveTab] = useState('chat');
+  
+  // Auth states
+  const [user, setUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState('login'); // "login" or "register"
+  const [authForm, setAuthForm] = useState({ username: '', password: '', firstName: '' });
+  const [authError, setAuthError] = useState('');
+
+  // Chat states
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isAdminMode, setIsAdminMode] = useState(true);
+  const [currentConvId, setCurrentConvId] = useState(null);
+  const [conversations, setConversations] = useState([]);
   const [lastMetrics, setLastMetrics] = useState(null);
-  const [showCrisisModal, setShowCrisisModal] = useState(false);
   const [error, setError] = useState(null);
+
+  // Admin Explainer toggle
+  const [isAdminMode, setIsAdminMode] = useState(false);
+
+  // SOS Crisis modal
+  const [showCrisisModal, setShowCrisisModal] = useState(false);
+
+  // Journal states
+  const [journals, setJournals] = useState([]);
+  const [activeJournal, setActiveJournal] = useState(null);
+  const [journalTitle, setJournalTitle] = useState('');
+  const [journalContent, setJournalContent] = useState('');
+  
+  // Clinical Profile Case summary memory state
+  const [caseSummary, setCaseSummary] = useState('');
+
+  // Mindfulness states
+  const [breathingPhase, setBreathingPhase] = useState('inhale'); // inhale, hold, exhale
+  const [groundingChecks, setGroundingChecks] = useState({
+    see1: false, see2: false, see3: false, see4: false, see5: false,
+    feel1: false, feel2: false, feel3: false, feel4: false,
+    hear1: false, hear2: false, hear3: false,
+    smell1: false, smell2: false,
+    taste1: false
+  });
 
   const messagesEndRef = useRef(null);
   const chatInputRef = useRef(null);
 
-  // Auto scroll to bottom
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
+  // Auto scroll
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    if (activeTab === 'chat') {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isLoading, activeTab]);
 
-  // Focus input on load
+  // Load user from localStorage on start
   useEffect(() => {
-    chatInputRef.current?.focus();
+    const cachedUser = localStorage.getItem('mindbridge_user');
+    if (cachedUser) {
+      try {
+        const parsed = JSON.parse(cachedUser);
+        setUser(parsed);
+      } catch (e) {
+        console.error(e);
+      }
+    }
   }, []);
 
-  // Detect crisis keywords on frontend for immediate support modal
+  // Fetch conversations when user logs in
+  useEffect(() => {
+    if (user) {
+      fetchConversations();
+      fetchJournals();
+      fetchCaseSummary(user.id);
+    } else {
+      setConversations([]);
+      setJournals([]);
+      setCaseSummary('');
+      clearChat();
+    }
+  }, [user]);
+
+  // Refresh case summary on profile modal open
+  useEffect(() => {
+    if (showAuthModal && user) {
+      fetchCaseSummary(user.id);
+    }
+  }, [showAuthModal, user]);
+
+
+  // Interactive Breathing Cycle Timer (4s Inhale, 4s Hold, 4s Exhale)
+  useEffect(() => {
+    if (activeTab !== 'mindfulness') return;
+    
+    const interval = setInterval(() => {
+      setBreathingPhase(prev => {
+        if (prev === 'inhale') return 'hold';
+        if (prev === 'hold') return 'exhale';
+        return 'inhale';
+      });
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [activeTab]);
+
+  // --- API Integrations ---
+
+  const fetchCaseSummary = async (userId) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/profile?user_id=${userId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setCaseSummary(data.summary);
+      }
+    } catch (e) {
+      console.error('Failed to fetch case summary', e);
+    }
+  };
+
+  const fetchConversations = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/conversations?user_id=${user.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setConversations(data);
+      }
+    } catch (e) {
+      console.error('Failed to fetch conversations', e);
+    }
+  };
+
+  const loadConversation = async (convId) => {
+    if (!user) return;
+    setIsLoading(true);
+    setError(null);
+    setCurrentConvId(convId);
+    setActiveTab('chat');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/conversations/${convId}?user_id=${user.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(data);
+        // Reset last metric to avoid stale metrics
+        setLastMetrics(null);
+      }
+    } catch (e) {
+      console.error('Failed to load conversation', e);
+      setError('Could not load chat history.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+    const body = authMode === 'login' 
+      ? { username: authForm.username, password: authForm.password }
+      : { username: authForm.username, password: authForm.password, first_name: authForm.firstName };
+
+    try {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.detail || 'Authentication failed');
+      }
+
+      const data = await res.json();
+      setUser(data);
+      localStorage.setItem('mindbridge_user', JSON.stringify(data));
+      setShowAuthModal(false);
+      setAuthForm({ username: '', password: '', firstName: '' });
+    } catch (err) {
+      setAuthError(err.message);
+    }
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem('mindbridge_user');
+    clearChat();
+  };
+
   const checkCrisisKeywords = (text) => {
     const pattern = /(suicide|die|kill myself|harm myself|end it all)/i;
     return pattern.test(text);
@@ -56,32 +230,42 @@ function App() {
     if (!textToSend) setInput('');
     setError(null);
 
-    // Check crisis keywords
+    // Crisis Triage Trigger
     if (checkCrisisKeywords(query)) {
       setShowCrisisModal(true);
     }
 
-    // Append user message
+    // Add User bubble
     const userMessage = { role: 'user', content: query };
     setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
 
     try {
+      const payload = {
+        message: query,
+        conversation_id: currentConvId,
+        user_id: user ? user.id : null
+      };
+
       const response = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ message: query }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to connect to MindBridge server');
+        throw new Error('Failed to connect to server');
       }
 
       const data = await response.json();
 
-      // Set assistant message
+      // Update current conversation ID if created dynamically
+      if (data.conversation_id && !currentConvId) {
+        setCurrentConvId(data.conversation_id);
+        fetchConversations();
+      }
+
+      // Add Assistant bubble
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: data.response,
@@ -89,7 +273,7 @@ function App() {
         emotion: data.emotion
       }]);
 
-      // Save metrics for dashboard
+      // Update metrics
       setLastMetrics({
         emotion: data.emotion,
         probs: data.probabilities,
@@ -99,11 +283,9 @@ function App() {
     } catch (err) {
       console.error(err);
       setError('Connection to backend lost. Please make sure the Python server is running.');
-      
-      // Local fallback for frontend error state (Manual rule-based replication)
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "I'm having trouble connecting to my backend brain, but I'm still here. How can I help you support yourself today?",
+        content: "I'm having trouble connecting to my backend brain, but I'm still here. How can I support you today?",
         engine: 'Offline Client Fallback'
       }]);
     } finally {
@@ -119,17 +301,99 @@ function App() {
     }
   };
 
+  const startNewChat = () => {
+    setMessages([]);
+    setCurrentConvId(null);
+    setLastMetrics(null);
+    setError(null);
+    setActiveTab('chat');
+  };
+
   const clearChat = () => {
     setMessages([]);
+    setCurrentConvId(null);
     setLastMetrics(null);
     setError(null);
   };
 
-  const samplePrompts = [
-    { text: "I have so many assignments due tomorrow and I haven't started.", label: "Anxiety" },
-    { text: "Nothing makes me happy anymore, not even my hobbies.", label: "Depression" },
-    { text: "Juggling a part-time job and university is just too much pressure.", label: "Stress" }
-  ];
+  // --- Journal Integrations ---
+
+  const fetchJournals = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/journals?user_id=${user.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setJournals(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const loadJournal = (j) => {
+    setActiveJournal(j);
+    setJournalTitle(j.title);
+    setJournalContent(j.content);
+  };
+
+  const handleNewJournal = () => {
+    setActiveJournal(null);
+    setJournalTitle('');
+    setJournalContent('');
+  };
+
+  const handleSaveJournal = async () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    if (!journalTitle.trim()) return;
+
+    try {
+      const payload = {
+        user_id: user.id,
+        title: journalTitle,
+        content: journalContent,
+        journal_id: activeJournal ? activeJournal.id : null
+      };
+
+      const res = await fetch(`${API_BASE_URL}/api/journals`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        fetchJournals();
+        // Set loaded journal to active
+        setActiveJournal({ id: data.id, title: journalTitle, content: journalContent });
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleDeleteJournal = async (journalId) => {
+    if (!user) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/journals/${journalId}?user_id=${user.id}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        fetchJournals();
+        handleNewJournal();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // --- Toggle Grounding checklist item ---
+  const toggleGrounding = (key) => {
+    setGroundingChecks(prev => ({ ...prev, [key]: !prev[key] }));
+  };
 
   return (
     <div className="app-container">
@@ -137,218 +401,497 @@ function App() {
       {/* 1. LEFT PANEL: Sidebar */}
       <aside className="sidebar">
         <div>
-          {/* Logo & Branding */}
-          <div className="logo-container">
-            <div className="logo-icon-wrapper">
-              <Brain className="w-6 h-6 text-[#10b981]" style={{ width: '24px', height: '24px' }} />
-            </div>
-            <div>
-              <h1 className="logo-title">MindBridge</h1>
-              <p className="logo-subtitle">CBT Triage Companion</p>
-            </div>
+          {/* Header & Logo */}
+          <div className="sidebar-header">
+            <h1 className="logo-title">MindBridge</h1>
+            <p className="logo-subtitle">CBT Triage Companion</p>
           </div>
 
-          {/* Quick Info panel */}
-          <div className="sidebar-info">
-            <h3 className="sidebar-info-title">
-              <Sparkles className="w-4 h-4" style={{ width: '16px', height: '16px' }} /> Academic Focus
-            </h3>
-            <p className="sidebar-info-desc">
-              MindBridge integrates TF-IDF local machine learning classifiers with Google Gemini dialog models to perform real-time student emotion triage.
-            </p>
-          </div>
-
-          {/* Controls */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <button 
-              onClick={() => setIsAdminMode(!isAdminMode)}
-              className={`control-btn ${isAdminMode ? 'active' : ''}`}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Sliders className="w-4 h-4" style={{ width: '16px', height: '16px' }} /> Admin Dashboard
-              </span>
-              <span className={`badge ${isAdminMode ? 'badge-active' : 'badge-inactive'}`}>
-                {isAdminMode ? 'ON' : 'OFF'}
-              </span>
-            </button>
-
-            <button 
-              onClick={clearChat}
-              className="control-btn"
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <RefreshCw className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} /> Clear Conversation
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Footer Panel */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Crisis Trigger button */}
+          {/* Action Button */}
           <button 
-            onClick={() => setShowCrisisModal(true)}
-            className="crisis-btn"
+            onClick={startNewChat}
+            className="nav-item active-blue"
+            style={{ marginBottom: '20px', justifyContent: 'center', fontWeight: '700' }}
           >
-            <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <ShieldAlert className="w-4 h-4" style={{ width: '16px', height: '16px' }} /> Need Urgent Help?
-            </span>
-            <ChevronRight className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
+            <Plus className="w-4 h-4" /> New Chat
           </button>
 
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
-            <p className="sidebar-footer-text">
-              Designed as a university final year study tool. This AI companion is for triage assistance and not a replacement for clinical therapy.
-            </p>
-          </div>
-        </div>
-      </aside>
+          {/* Navigation Links */}
+          <nav className="nav-list">
+            <button 
+              onClick={() => setActiveTab('journal')}
+              className={`nav-item ${activeTab === 'journal' ? 'active-green' : ''}`}
+            >
+              <BookOpen className="w-4 h-4" /> Journal
+            </button>
+            <button 
+              onClick={() => setActiveTab('mindfulness')}
+              className={`nav-item ${activeTab === 'mindfulness' ? 'active-green' : ''}`}
+            >
+              <Wind className="w-4 h-4" /> Mindfulness
+            </button>
+            <button 
+              onClick={() => setActiveTab('settings')}
+              className={`nav-item ${activeTab === 'settings' ? 'active-green' : ''}`}
+            >
+              <Sliders className="w-4 h-4" /> Settings
+            </button>
+          </nav>
 
-      {/* 2. MIDDLE PANEL: Main Chat Area */}
-      <main className="main-content">
-        
-        {/* Header bar */}
-        <header className="main-header">
-          <div className="header-status">
-            <div className="pulse-indicator"></div>
-            <h2 className="header-status-title">MindBridge Interactive Session</h2>
-          </div>
-          {error && (
-            <div className="header-error-badge">
-              <AlertTriangle className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} />
-              <span>{error}</span>
-            </div>
-          )}
-        </header>
-
-        {/* Chat Content */}
-        <div className="chat-area">
-          {messages.length === 0 ? (
-            /* HERO START STATE */
-            <div className="welcome-container">
-              <div className="welcome-icon-wrapper">
-                <Brain className="w-8 h-8 text-[#10b981]" style={{ width: '32px', height: '32px' }} />
-              </div>
-              <h2 className="welcome-title">How is your mind today?</h2>
-              <p className="welcome-desc">
-                Welcome to MindBridge. Share what's causing you stress, anxiety, or worry, and I'll walk you through evidence-based cognitive strategies.
-              </p>
-
-              {/* Suggestions Grid */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <p className="suggestions-title">Common academic worries:</p>
-                {samplePrompts.map((p, i) => (
+          {/* Recent Conversations (Only if logged in) */}
+          {user && conversations.length > 0 && (
+            <div>
+              <p className="sidebar-section-title">Recent Conversations</p>
+              <div className="recent-list">
+                {conversations.map((c) => (
                   <button 
-                    key={i}
-                    onClick={() => handleSend(p.text)}
-                    className="suggestion-card"
+                    key={c.id}
+                    onClick={() => loadConversation(c.id)}
+                    className={`recent-item ${currentConvId === c.id ? 'active' : ''}`}
                   >
-                    <div>
-                      <p className="suggestion-text">{p.text}</p>
-                      <span className="suggestion-tag">{p.label} template</span>
-                    </div>
-                    <ChevronRight className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
+                    <MessageSquare className="w-3.5 h-3.5" style={{ flexShrink: 0 }} />
+                    <span className="recent-text">{c.title}</span>
                   </button>
                 ))}
               </div>
             </div>
-          ) : (
-            /* CONVERSATION ACTIVE STATE */
-            <div className="chat-list">
-              {messages.map((m, index) => {
-                const isUser = m.role === 'user';
-                return (
-                  <div 
-                    key={index}
-                    className={`message-row ${isUser ? 'user' : 'assistant'} animate-slide-in`}
-                  >
-                    {/* Avatar */}
-                    {!isUser && (
-                      <div className="message-avatar assistant">
-                        <Bot className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                      </div>
-                    )}
-
-                    {/* Bubble */}
-                    <div className="message-bubble-wrapper">
-                      <div className={`message-bubble ${isUser ? 'user' : 'assistant'}`}>
-                        {m.content}
-                      </div>
-
-                      {/* Engine Tag */}
-                      {!isUser && m.engine && (
-                        <div className="message-meta">
-                          <MessageSquare className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
-                          <span>Served via: <strong>{m.engine}</strong></span>
-                          {m.emotion && (
-                            <>
-                              <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)', display: 'inline-block' }}></span>
-                              <span>State: <strong style={{ color: 'var(--primary)' }}>{m.emotion}</strong></span>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {isUser && (
-                      <div className="message-avatar user">
-                        <User className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Typing dots */}
-              {isLoading && (
-                <div className="message-row assistant">
-                  <div className="message-avatar assistant">
-                    <Bot className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                  </div>
-                  <div className="message-bubble assistant" style={{ padding: '8px 12px' }}>
-                    <div className="typing-dots">
-                      <span></span>
-                      <span></span>
-                      <span></span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
           )}
         </div>
 
-        {/* Input area */}
-        <footer className="chat-footer">
-          <div className="input-container">
-            <textarea
-              ref={chatInputRef}
-              rows={1}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyPress}
-              placeholder="How are you feeling today?"
-              disabled={isLoading}
-              className="chat-textarea"
-              style={{ maxHeight: '120px' }}
-            />
-            <button
-              onClick={() => handleSend()}
-              disabled={isLoading || !input.trim()}
-              className="send-btn"
-            >
-              <Send className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
-            </button>
+        {/* Sidebar Footer */}
+        <div className="sidebar-footer">
+          <button onClick={() => setShowCrisisModal(true)} className="nav-item nav-item-footer" style={{ color: '#e11d48' }}>
+            <ShieldAlert className="w-4 h-4" /> Urgent Help (SOS)
+          </button>
+          <div className="sidebar-footer-text" style={{ padding: '0 12px', color: 'var(--text-dim)' }}>
+            MindBridge AI Companion. A university final study tool. For triage support.
           </div>
-        </footer>
-      </main>
+        </div>
+      </aside>
 
-      {/* 3. RIGHT PANEL: Explainability Dashboard */}
+      {/* 2. MIDDLE CONTENT LAYER */}
+
+      {/* VIEW A: CHAT LAYER */}
+      {activeTab === 'chat' && (
+        <main className="main-content">
+          {/* Header actions */}
+          <header className="main-header">
+            <div className="header-status">
+              <div className="pulse-indicator"></div>
+              <h2 className="header-status-title">MindBridge Session</h2>
+            </div>
+            
+            <div className="header-actions">
+              {error && (
+                <div className="header-error-badge">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+              <button onClick={() => setShowCrisisModal(true)} className="sos-btn">SOS</button>
+              
+              {user ? (
+                <button 
+                  onClick={() => setShowAuthModal(true)} 
+                  className="profile-btn logged-in"
+                  title={`Logged in as ${user.first_name}`}
+                >
+                  <span style={{ fontSize: '12.5px', fontWeight: '700' }}>
+                    {user.first_name[0].toUpperCase()}
+                  </span>
+                </button>
+              ) : (
+                <button 
+                  onClick={() => { setAuthMode('login'); setShowAuthModal(true); }} 
+                  className="profile-btn"
+                  title="Click to Log in"
+                >
+                  <User className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Chat Body */}
+          <div className="chat-area">
+            {messages.length === 0 ? (
+              /* MOCKUP WELCOME LANDING STATE */
+              <div className="welcome-container">
+                <div className="lotus-wrapper">
+                  <Heart className="w-8 h-8" style={{ width: '32px', height: '32px' }} />
+                </div>
+                <h2 className="welcome-title">
+                  How are you feeling today{user ? `, ${user.first_name}` : ''}?
+                </h2>
+                <p className="welcome-desc">
+                  Take a breath and share what's on your mind. I'm here to listen and help.
+                </p>
+
+                {/* Categories cards */}
+                <div className="categories-grid">
+                  <div 
+                    onClick={() => handleSend("I'm feeling anxious about coursework.")} 
+                    className="category-card"
+                  >
+                    <div className="category-icon green">
+                      <Wind className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
+                    </div>
+                    <h4 className="category-title">I'm feeling anxious</h4>
+                    <p className="category-desc">Grounding CBT prompts to return to your center.</p>
+                  </div>
+
+                  <div 
+                    onClick={() => handleSend("I'm having trouble sleeping because I worry about deadlines.")} 
+                    className="category-card"
+                  >
+                    <div className="category-icon blue">
+                      <Moon className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
+                    </div>
+                    <h4 className="category-title">I need help sleeping</h4>
+                    <p className="category-desc">Calming prompts and guides to wind down your mind.</p>
+                  </div>
+
+                  <div 
+                    onClick={() => handleSend("I just want to vent about my university workload.")} 
+                    className="category-card"
+                  >
+                    <div className="category-icon beige">
+                      <Smile className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
+                    </div>
+                    <h4 className="category-title">Just want to talk</h4>
+                    <p className="category-desc">A secure, clinical-prompted space to unload details.</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* ACTIVE SESSION BUBBLES */
+              <div className="chat-list">
+                {messages.map((m, index) => {
+                  const isUser = m.role === 'user';
+                  return (
+                    <div 
+                      key={index}
+                      className={`message-row ${isUser ? 'user' : 'assistant'}`}
+                    >
+                      {!isUser && (
+                        <div className="message-avatar assistant">
+                          <Bot className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
+                        </div>
+                      )}
+
+                      <div className="message-bubble-wrapper">
+                        <div className={`message-bubble ${isUser ? 'user' : 'assistant'}`}>
+                          {m.content}
+                        </div>
+
+                        {!isUser && m.engine && (
+                          <div className="message-meta">
+                            <MessageSquare className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
+                            <span>Served via: <strong>{m.engine}</strong></span>
+                            {m.emotion && (
+                              <>
+                                <span style={{ width: '3px', height: '3px', borderRadius: '50%', backgroundColor: 'rgba(0,0,0,0.1)', display: 'inline-block' }}></span>
+                                <span>State: <strong style={{ color: 'var(--primary-blue)' }}>{m.emotion}</strong></span>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {isUser && (
+                        <div className="message-avatar user">
+                          <User className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Loading indicator */}
+                {isLoading && (
+                  <div className="message-row assistant">
+                    <div className="message-avatar assistant">
+                      <Bot className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </div>
+                    <div className="message-bubble assistant" style={{ padding: '8px 12px' }}>
+                      <div className="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
+
+          {/* Chat Input Footer */}
+          <footer className="chat-footer">
+            <div className="input-container">
+              <textarea
+                ref={chatInputRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyPress}
+                placeholder="Tell me what's on your mind..."
+                disabled={isLoading}
+                className="chat-textarea"
+              />
+              <button className="mic-btn" title="Microphone (Decoration)" disabled>
+                <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+              </button>
+              <button 
+                onClick={() => handleSend()}
+                disabled={isLoading || !input.trim()}
+                className="send-btn"
+              >
+                <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+              </button>
+            </div>
+            <p className="input-footnote">Everything you share is private and encrypted.</p>
+          </footer>
+        </main>
+      )}
+
+      {/* VIEW B: JOURNAL VIEW */}
+      {activeTab === 'journal' && (
+        <main className="main-content">
+          <header className="main-header">
+            <div className="header-status">
+              <BookOpen className="w-5 h-5 text-[#2d556e]" />
+              <h2 className="header-status-title">Personal Digital Journal</h2>
+            </div>
+            {user && (
+              <button onClick={handleLogout} className="control-btn" style={{ width: 'auto', gap: '8px' }}>
+                <LogOut className="w-4 h-4" /> Logout
+              </button>
+            )}
+          </header>
+
+          <div className="journal-view">
+            {/* Journal Sidebar */}
+            <div className="journal-sidebar">
+              <div className="journal-header-wrapper">
+                <span className="sidebar-section-title" style={{ margin: 0 }}>Entries</span>
+                <button 
+                  onClick={handleNewJournal}
+                  className="send-btn"
+                  style={{ width: '28px', height: '28px' }}
+                  title="New Entry"
+                >
+                  <Plus className="w-4.5 h-4.5" />
+                </button>
+              </div>
+
+              {user ? (
+                <div className="journal-list">
+                  {journals.length === 0 ? (
+                    <div style={{ fontSize: '12px', color: 'var(--text-dim)', textAlign: 'center', padding: '24px 0' }}>
+                      No entries found. Write your first thought!
+                    </div>
+                  ) : (
+                    journals.map((j) => (
+                      <div 
+                        key={j.id}
+                        onClick={() => loadJournal(j)}
+                        className={`journal-item ${activeJournal && activeJournal.id === j.id ? 'active' : ''}`}
+                      >
+                        <h4 className="journal-item-title">{j.title}</h4>
+                        <span className="journal-item-date">
+                          {new Date(j.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', textAlign: 'center', padding: '32px 12px' }}>
+                  Please login to view or save journal entries.
+                </div>
+              )}
+            </div>
+
+            {/* Journal Editor */}
+            <div className="journal-editor">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <input 
+                  type="text"
+                  placeholder="Untitled Entry"
+                  value={journalTitle}
+                  onChange={(e) => setJournalTitle(e.target.value)}
+                  className="journal-title-input"
+                />
+                
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {activeJournal && (
+                    <button 
+                      onClick={() => handleDeleteJournal(activeJournal.id)}
+                      className="control-btn"
+                      style={{ padding: '8px', color: '#dc2626', borderColor: 'rgba(220,38,38,0.1)' }}
+                      title="Delete Entry"
+                    >
+                      <Trash className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button 
+                    onClick={handleSaveJournal}
+                    disabled={!journalTitle.trim()}
+                    className="nav-item active-blue"
+                    style={{ padding: '8px 16px', fontSize: '13px', width: 'auto' }}
+                  >
+                    Save Entry
+                  </button>
+                </div>
+              </div>
+
+              <textarea 
+                placeholder="Write down what is on your mind today... How was your mood? What did you accomplish?"
+                value={journalContent}
+                onChange={(e) => setJournalContent(e.target.value)}
+                className="journal-body-input"
+              />
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* VIEW C: MINDFULNESS VIEW */}
+      {activeTab === 'mindfulness' && (
+        <main className="main-content">
+          <header className="main-header">
+            <div className="header-status">
+              <Wind className="w-5 h-5 text-[#2d556e]" />
+              <h2 className="header-status-title">Mindfulness Practice</h2>
+            </div>
+          </header>
+
+          <div className="mindfulness-view">
+            <div className="mindfulness-card-container">
+              
+              {/* Interactive Breathing Guide */}
+              <div className="breathing-card">
+                <h3 className="dashboard-title" style={{ alignSelf: 'flex-start' }}>CBT Box Breathing Cycle</h3>
+                <p className="breathing-sub" style={{ alignSelf: 'flex-start' }}>
+                  Deep breathing activates the parasympathetic nervous system to lower heart rate and soothe acute panic.
+                </p>
+
+                <div className="breathing-bubble-track">
+                  <div className={`breathing-bubble-fill ${breathingPhase}`}>
+                    <span style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      {breathingPhase === 'inhale' && 'Breathe In'}
+                      {breathingPhase === 'hold' && 'Hold'}
+                      {breathingPhase === 'exhale' && 'Breathe Out'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="breathing-inst">
+                  {breathingPhase === 'inhale' && 'Expand your belly, draw in calm.'}
+                  {breathingPhase === 'hold' && 'Suspend, let your body relax.'}
+                  {breathingPhase === 'exhale' && 'Release academic worries slowly.'}
+                </div>
+                <p className="sidebar-footer-text" style={{ marginTop: '8px' }}>Follow the bubble scale. Cycle resets every 4 seconds.</p>
+              </div>
+
+              {/* Grounding 5-4-3-2-1 checklist */}
+              <div className="grounding-list">
+                <h3 className="dashboard-title" style={{ marginBottom: '4px' }}>5-4-3-2-1 Grounding Checklist</h3>
+                <p className="breathing-sub" style={{ marginBottom: '16px' }}>
+                  An interactive exercise to anchor your thoughts when experiencing high stress.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {[
+                    { key: 'see5', text: "5: Identify 5 things you can SEE around you (e.g., pen, monitor)." },
+                    { key: 'feel4', text: "4: Feel 4 physical textures you can TOUCH (e.g., clothing, desk)." },
+                    { key: 'hear3', text: "3: Pay attention to 3 things you can HEAR (e.g., keyboard click, wind)." },
+                    { key: 'smell2', text: "2: Find 2 things you can SMELL (e.g., coffee, notebook)." },
+                    { key: 'taste1', text: "1: Focus on 1 thing you can TASTE." }
+                  ].map((item) => (
+                    <div 
+                      key={item.key}
+                      onClick={() => toggleGrounding(item.key)}
+                      className="grounding-item-row"
+                    >
+                      <div className={`grounding-checkbox ${groundingChecks[item.key] ? 'checked' : ''}`}>
+                        {groundingChecks[item.key] && <Check className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} />}
+                      </div>
+                      <span className={`grounding-text ${groundingChecks[item.key] ? 'checked' : ''}`}>
+                        {item.text}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* VIEW D: SETTINGS PANEL */}
+      {activeTab === 'settings' && (
+        <main className="main-content">
+          <header className="main-header">
+            <div className="header-status">
+              <Sliders className="w-5 h-5 text-[#2d556e]" />
+              <h2 className="header-status-title">Settings</h2>
+            </div>
+          </header>
+
+          <div style={{ padding: '40px', maxWidth: '640px', margin: '0 auto', width: '100%' }}>
+            <div className="metric-card" style={{ background: '#ffffff', padding: '32px' }}>
+              <h3 className="dashboard-title" style={{ marginBottom: '8px' }}>Interface Controls</h3>
+              <p className="breathing-sub" style={{ marginBottom: '24px' }}>
+                Manage MindBridge interface preferences and diagnostic features.
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0', borderBottom: '1px solid #f1f5f9' }}>
+                <div>
+                  <h4 style={{ fontSize: '14px', fontWeight: '700' }}>Admin Explainability Dashboard</h4>
+                  <p className="sidebar-footer-text" style={{ padding: 0 }}>
+                    Expose local scikit-learn emotion probabilities and LIME feature charts on the right.
+                  </p>
+                </div>
+                <button 
+                  onClick={() => setIsAdminMode(!isAdminMode)}
+                  className={`control-btn ${isAdminMode ? 'active' : ''}`}
+                  style={{ width: 'auto', gap: '8px' }}
+                >
+                  {isAdminMode ? 'Disable' : 'Enable'}
+                </button>
+              </div>
+
+              {user && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0' }}>
+                  <div>
+                    <h4 style={{ fontSize: '14px', fontWeight: '700', color: '#dc2626' }}>Logout Session</h4>
+                    <p className="sidebar-footer-text" style={{ padding: 0 }}>
+                      Log out from {user.first_name}'s account and secure chat history.
+                    </p>
+                  </div>
+                  <button 
+                    onClick={handleLogout}
+                    className="control-btn"
+                    style={{ width: 'auto', color: '#dc2626', borderColor: 'rgba(220,38,38,0.1)' }}
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* 3. RIGHT PANEL: Explainability Dashboard (Toggled via settings) */}
       {isAdminMode && (
         <aside className="dashboard-sidebar">
           <div className="dashboard-header">
-            <Sliders className="w-5 h-5 text-[#10b981]" style={{ width: '20px', height: '20px' }} />
+            <Sliders className="w-5 h-5 text-[#2d556e]" style={{ width: '20px', height: '20px' }} />
             <h2 className="dashboard-title">Explainability Dashboard</h2>
           </div>
 
@@ -361,7 +904,7 @@ function App() {
                   <h3 className="metric-value">
                     {lastMetrics.emotion}
                   </h3>
-                  <span style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: '600' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--primary-blue)', fontWeight: '600' }}>
                     (Active Tone)
                   </span>
                 </div>
@@ -389,8 +932,7 @@ function App() {
                             className="progress-fill" 
                             style={{ 
                               width: `${pct}%`, 
-                              backgroundColor: colorVar,
-                              boxShadow: `0 0 10px ${colorVar}40`
+                              backgroundColor: colorVar
                             }}
                           />
                         </div>
@@ -431,7 +973,7 @@ function App() {
                                 style={{ 
                                   left: '50%', 
                                   width: `${normPct / 2}%`,
-                                  backgroundColor: 'var(--primary)' 
+                                  backgroundColor: 'var(--color-neutral)' 
                                 }}
                               />
                             ) : (
@@ -440,14 +982,14 @@ function App() {
                                 style={{ 
                                   right: '50%', 
                                   width: `${normPct / 2}%`,
-                                  backgroundColor: '#ef4444'
+                                  backgroundColor: 'var(--color-stress)'
                                 }}
                               />
                             )}
                           </div>
                           
                           {/* Weight Numeric */}
-                          <div className="explain-weight" style={{ color: isPositive ? 'var(--primary)' : '#ef4444' }}>
+                          <div className="explain-weight" style={{ color: isPositive ? 'var(--color-neutral)' : 'var(--color-stress)' }}>
                             {isPositive ? '+' : ''}{item.weight.toFixed(3)}
                           </div>
                         </div>
@@ -502,7 +1044,7 @@ function App() {
                     <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Call or text for immediate care</p>
                   </div>
                   <a href="tel:988" className="modal-action-btn primary">
-                    Dial 988 <ExternalLink className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
+                    Dial 988 <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
 
@@ -512,7 +1054,7 @@ function App() {
                     <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Text HOME to 741741</p>
                   </div>
                   <a href="sms:741741?&body=HOME" className="modal-action-btn secondary">
-                    Text HOME <ExternalLink className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
+                    Text HOME <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </div>
@@ -526,6 +1068,135 @@ function App() {
                 Close & Continue Chat
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. MODAL: User Authentication (Login/Register) / Profile details */}
+      {showAuthModal && (
+        <div className="modal-overlay">
+          <div className="modal-card" style={{ borderTopColor: 'var(--primary-blue)' }}>
+            
+            {/* If logged in, show user details & long term clinical summaries */}
+            {user ? (
+              <div>
+                <div className="modal-header">
+                  <div className="modal-user-avatar">
+                    <User className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="modal-title">Student Profile</h3>
+                    <p className="modal-subtitle">Logged in as {user.username}</p>
+                  </div>
+                </div>
+
+                <div className="modal-user-profile">
+                  <h4 className="modal-user-name">{user.first_name}</h4>
+                  <p className="modal-user-desc">Academic Triage Identity</p>
+                  
+                  {/* Case memory history */}
+                  <div className="case-summary-box">
+                    <h4>AI Clinical Case File (Long-Term Memory)</h4>
+                    <div className="case-summary-box-content">
+                      {caseSummary || "No case summaries generated yet. Start chatting to build your clinical memory file."}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '20px' }}>
+                  <button onClick={handleLogout} className="modal-close-btn" style={{ color: '#dc2626' }}>
+                    Logout Session
+                  </button>
+                  <button onClick={() => setShowAuthModal(false)} className="nav-item active-blue" style={{ width: 'auto', padding: '8px 18px' }}>
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* If not logged in, show login/registration forms */
+              <div>
+                <div className="modal-header">
+                  <div className="modal-icon-wrapper" style={{ backgroundColor: 'var(--primary-blue-glow)', borderColor: 'rgba(45,85,110,0.15)', color: 'var(--primary-blue)' }}>
+                    <User className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h3 className="modal-title">
+                      {authMode === 'login' ? 'Welcome Back' : 'Create Account'}
+                    </h3>
+                    <p className="modal-subtitle">
+                      {authMode === 'login' ? 'Enter credentials to load histories' : 'Register to persist conversation files'}
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleAuthSubmit} className="modal-form">
+                  {authError && (
+                    <div style={{ color: '#dc2626', backgroundColor: '#fef2f2', padding: '10px 14px', borderRadius: '8px', fontSize: '12.5px', border: '1px solid rgba(220,38,38,0.2)' }}>
+                      {authError}
+                    </div>
+                  )}
+
+                  {authMode === 'register' && (
+                    <div className="form-group">
+                      <label>First Name</label>
+                      <input 
+                        type="text" 
+                        required
+                        value={authForm.firstName}
+                        onChange={(e) => setAuthForm({ ...authForm, firstName: e.target.value })}
+                        className="form-input" 
+                        placeholder="Alex"
+                      />
+                    </div>
+                  )}
+
+                  <div className="form-group">
+                    <label>Username</label>
+                    <input 
+                      type="text" 
+                      required
+                      value={authForm.username}
+                      onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
+                      className="form-input" 
+                      placeholder="alex123"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Password</label>
+                    <input 
+                      type="password" 
+                      required
+                      value={authForm.password}
+                      onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                      className="form-input" 
+                      placeholder="••••••••"
+                    />
+                  </div>
+
+                  <button type="submit" className="auth-submit-btn">
+                    {authMode === 'login' ? 'Login' : 'Sign Up'}
+                  </button>
+                </form>
+
+                <p className="auth-toggle-text">
+                  {authMode === 'login' ? "Don't have an account?" : "Already have an account?"}
+                  <button 
+                    onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}
+                    className="auth-toggle-link"
+                  >
+                    {authMode === 'login' ? 'Register' : 'Login'}
+                  </button>
+                </p>
+
+                <div className="modal-footer" style={{ borderTop: 'none', marginTop: '10px' }}>
+                  <button onClick={() => setShowAuthModal(false)} className="modal-close-btn">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
           </div>
         </div>
       )}
