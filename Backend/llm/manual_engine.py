@@ -12,8 +12,8 @@ class ManualEngine:
         # Keyword mappings to CBT-based responses
         self.rules = {
             r"(?i)(suicide|die|kill myself|harm myself|end it all)": [
-                "I hear how much pain you're in, and I want you to know that you're not alone. because I'm very concerned about your safety, please reach out to the National Suicide Prevention Lifeline at 988 or text HOME to 741741. You can also contact your university's emergency counseling service immediately.",
-                "It sounds like things are incredibly heavy right now. I'm a bot and can't provide the level of crisis support you deserve. Please call a crisis hotline right now or go to the nearest emergency room. People want to support you."
+                "I hear how much pain you're in, and I want you to know that you're not alone. Because I'm very concerned about your safety, please reach out to the Mentally Aware Nigeria Initiative (MANI) at 0809 111 6264, or the SURPIN toll-free crisis line at 0800 078 7746. You can also contact Mountain Top University's Medical Centre or Student Support Unit (+234 805 345 7707) immediately.",
+                "It sounds like things are incredibly heavy right now. I'm a bot and can't provide the level of crisis support you deserve. Please call a Nigerian national crisis hotline right now (such as MANI at 0809 111 6264 or SURPIN at 0800 078 7746), or contact the MTU Medical Centre/Student Support Unit immediately. People want to support you."
             ],
             r"(?i)(depressed|sad|unhappy|miserable|crying)": [
                 "I'm sorry you're feeling this way. It sounds like you're carrying a lot right now. Have you noticed any specific thoughts that are making you feel this way?",

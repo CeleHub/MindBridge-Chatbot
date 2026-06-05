@@ -9,7 +9,7 @@ class TestMindBridgeAPI(unittest.TestCase):
     def test_status_endpoint(self):
         response = self.client.get("/api/status")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok", "project": "MindBridge Chatbot"})
+        self.assertEqual(response.json(), {"status": "ok", "project": "MTU MindBridge Chatbot"})
 
     def test_chat_endpoint(self):
         # A test prompt that should be anxious

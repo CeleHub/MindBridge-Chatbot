@@ -521,10 +521,10 @@ function App() {
         <div>
           {/* Header & Logo */}
           <div className="sidebar-header">
-            <img src="/logo.png" alt="MindBridge Logo" className="sidebar-logo" />
+            <img src="/logo.png" alt="MTU MindBridge Logo" className="sidebar-logo" />
             <div>
-              <h1 className="logo-title">MindBridge</h1>
-              <p className="logo-subtitle">CBT Triage Companion</p>
+              <h1 className="logo-title">MTU MindBridge</h1>
+              <p className="logo-subtitle">MTU Student Triage Companion</p>
             </div>
           </div>
 
@@ -586,7 +586,7 @@ function App() {
           </button>
           
           <div className="sidebar-footer-links">
-            <button className="nav-item nav-item-footer" onClick={() => alert("MindBridge Help Resources: Contact support or speak to university triage staff.")}>
+            <button className="nav-item nav-item-footer" onClick={() => alert("MTU MindBridge Help Resources: Contact the Student Affairs Unit, Medical Centre, or speak to university triage staff.")}>
               <HelpCircle className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Help
             </button>
             <button className="nav-item nav-item-footer" onClick={() => alert("Privacy Information: All conversation history is encrypted and stored locally in SQLite.")}>
@@ -595,7 +595,7 @@ function App() {
           </div>
           
           <p className="sidebar-footer-text">
-            MindBridge AI Companion · University triage support tool.
+            MTU MindBridge AI Companion · Mountain Top University Student Support.
           </p>
         </div>
       </aside>
@@ -610,7 +610,7 @@ function App() {
           <header className="main-header">
             <div className="header-status">
               <div className="pulse-indicator"></div>
-              <h2 className="header-status-title">MindBridge Session</h2>
+              <h2 className="header-status-title">MTU MindBridge Session</h2>
             </div>
             
             <div className="header-actions">
@@ -649,13 +649,13 @@ function App() {
               /* MOCKUP WELCOME LANDING STATE */
               <div className="welcome-container">
                 <div className="welcome-logo-wrapper">
-                  <img src="/logo.png" alt="MindBridge Logo" className="welcome-logo" />
+                  <img src="/logo.png" alt="MTU MindBridge Logo" className="welcome-logo" />
                 </div>
                 <h2 className="welcome-title">
                   How are you feeling today{user ? `, ${user.first_name}` : ''}?
                 </h2>
                 <p className="welcome-desc">
-                  Take a breath and share what's on your mind. I'm here to listen.
+                  This space is strictly for Mountain Top University students. Take a breath, and share what's on your mind. I'm here to listen and support you.
                 </p>
 
                 {/* Categories cards */}
@@ -1009,7 +1009,7 @@ function App() {
             <div className="metric-card" style={{ background: '#ffffff', padding: '32px' }}>
               <h3 className="dashboard-title" style={{ marginBottom: '8px' }}>Interface Controls</h3>
               <p className="breathing-sub" style={{ marginBottom: '24px' }}>
-                Manage MindBridge interface preferences and diagnostic features.
+                Manage MTU MindBridge interface preferences and diagnostic features.
               </p>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0', borderBottom: '1px solid #f1f5f9' }}>
@@ -1192,32 +1192,62 @@ function App() {
               </div>
             </div>
 
-            <div className="modal-body">
+            <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
               <p>
-                We've noticed you might be going through an exceptionally heavy or painful time. Because MindBridge is an AI assistant, it cannot replace human professional crisis counseling.
+                We've noticed you might be going through an exceptionally heavy or painful time. Because MTU MindBridge is an AI assistant, it cannot replace human professional crisis counseling.
               </p>
               <p>
-                Please connect with trained, compassionate people who are waiting to support you:
+                Please connect with trained, compassionate support staff on campus or national professionals immediately:
               </p>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '8px' }}>
                 <div className="modal-action-card">
                   <div>
-                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>National Crisis Lifeline</h4>
-                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Call or text for immediate care</p>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>MTU Support Line</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>General Support: +234 805 345 7707</p>
                   </div>
-                  <a href="tel:988" className="modal-action-btn primary">
-                    Dial 988 <ExternalLink className="w-3.5 h-3.5" />
+                  <a href="tel:+2348053457707" className="modal-action-btn primary">
+                    Call Support <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
 
                 <div className="modal-action-card">
                   <div>
-                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Crisis Text Line</h4>
-                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Text HOME to 741741</p>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>MTU ODeL Center / Student Support</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Inquiries & Emergency: +234 810 367 5081</p>
                   </div>
-                  <a href="sms:741741?&body=HOME" className="modal-action-btn secondary">
-                    Text HOME <ExternalLink className="w-3.5 h-3.5" />
+                  <a href="tel:+2348103675081" className="modal-action-btn primary">
+                    Call Support <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                <div className="modal-action-card">
+                  <div>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>MANI Mental Health Hotline (Nigeria)</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Call 0809 111 6264 or 0811 168 0686</p>
+                  </div>
+                  <a href="tel:+2348091116264" className="modal-action-btn secondary">
+                    Call MANI <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                <div className="modal-action-card">
+                  <div>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>SURPIN Suicide Prevention Initiative</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Toll-free crisis line: 0800 078 7746</p>
+                  </div>
+                  <a href="tel:08000787746" className="modal-action-btn secondary">
+                    Call SURPIN <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                <div className="modal-action-card">
+                  <div>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>National Emergency Number</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Toll-free police & health emergencies</p>
+                  </div>
+                  <a href="tel:112" className="modal-action-btn secondary">
+                    Dial 112 <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </div>
