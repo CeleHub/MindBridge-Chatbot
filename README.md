@@ -1,4 +1,4 @@
-# 🌿 MindEase AI
+# 🌿 MindBridge Chatbot (Formerly MindEase AI)
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
@@ -78,7 +78,7 @@ Developed as a Final Year Project, this study focuses on:
 ---
 
 ## ⚠️ Disclaimer
-MindEase AI is an academic project designed for **triage and supplementary support**. It is NOT a replacement for professional clinical help. If you are in immediate danger, please contact local emergency services or a crisis hotline.
+MindBridge Chatbot is an academic project designed for **triage and supplementary support**. It is NOT a replacement for professional clinical help. If you are in immediate danger, please contact local emergency services or a crisis hotline.
 
 ---
 **Maintained by Celestine & Murphy.**  
