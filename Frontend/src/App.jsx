@@ -30,6 +30,122 @@ import {
 
 const API_BASE_URL = 'http://localhost:8000';
 
+function InteractiveBackground() {
+  const canvasRef = useRef(null);
+  const mouseRef = useRef({ x: -1000, y: -1000 });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+    
+    const resizeCanvas = () => {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    };
+    
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    const handleMouseMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseRef.current = {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    };
+    
+    const parent = canvas.parentElement;
+    parent.addEventListener('mousemove', handleMouseMove);
+    
+    const handleMouseLeave = () => {
+      mouseRef.current = { x: -1000, y: -1000 };
+    };
+    parent.addEventListener('mouseleave', handleMouseLeave);
+    
+    const colors = [
+      { r: 45, g: 85, b: 110 },   // Blue-teal
+      { r: 21, g: 128, b: 61 },   // Calming green
+      { r: 109, g: 40, b: 217 },  // Gentle violet
+      { r: 217, g: 119, b: 6 },   // Soft amber
+    ];
+    let currentColorIndex = 0;
+    
+    const interval = setInterval(() => {
+      currentColorIndex = (currentColorIndex + 1) % colors.length;
+    }, 4000);
+    
+    let activeColor = { ...colors[0] };
+    const spacing = 32;
+    
+    const render = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      const mouse = mouseRef.current;
+      const target = colors[currentColorIndex];
+      
+      // Interpolate colors smoothly
+      activeColor.r += (target.r - activeColor.r) * 0.03;
+      activeColor.g += (target.g - activeColor.g) * 0.03;
+      activeColor.b += (target.b - activeColor.b) * 0.03;
+      
+      const rows = Math.ceil(canvas.height / spacing);
+      const cols = Math.ceil(canvas.width / spacing);
+      
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = c * spacing + spacing / 2;
+          const y = r * spacing + spacing / 2;
+          
+          const dx = mouse.x - x;
+          const dy = mouse.y - y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          
+          let radius = 1.2;
+          let offsetX = 0;
+          let offsetY = 0;
+          let opacity = 0.12;
+          
+          const maxDist = 140;
+          if (dist < maxDist) {
+            const force = (maxDist - dist) / maxDist;
+            
+            // Slight repel effect
+            const angle = Math.atan2(dy, dx);
+            const repel = 8;
+            offsetX = -Math.cos(angle) * force * repel;
+            offsetY = -Math.sin(angle) * force * repel;
+            
+            radius = 1.2 + force * 2.2;
+            opacity = 0.12 + force * 0.38;
+          }
+          
+          ctx.fillStyle = `rgba(${Math.round(activeColor.r)}, ${Math.round(activeColor.g)}, ${Math.round(activeColor.b)}, ${opacity})`;
+          ctx.beginPath();
+          ctx.arc(x + offsetX, y + offsetY, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      
+      animationFrameId = requestAnimationFrame(render);
+    };
+    
+    render();
+    
+    return () => {
+      window.removeEventListener('resize', resizeCanvas);
+      parent.removeEventListener('mousemove', handleMouseMove);
+      parent.removeEventListener('mouseleave', handleMouseLeave);
+      clearInterval(interval);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="interactive-bg-canvas" />;
+}
+
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
@@ -489,6 +605,7 @@ function App() {
       {/* VIEW A: CHAT LAYER */}
       {activeTab === 'chat' && (
         <main className="main-content">
+          <InteractiveBackground />
           {/* Header actions */}
           <header className="main-header">
             <div className="header-status">
@@ -702,6 +819,7 @@ function App() {
       {/* VIEW B: JOURNAL VIEW */}
       {activeTab === 'journal' && (
         <main className="main-content">
+          <InteractiveBackground />
           <header className="main-header">
             <div className="header-status">
               <BookOpen className="w-5 h-5 text-[#2d556e]" />
@@ -804,6 +922,7 @@ function App() {
       {/* VIEW C: MINDFULNESS VIEW */}
       {activeTab === 'mindfulness' && (
         <main className="main-content">
+          <InteractiveBackground />
           <header className="main-header">
             <div className="header-status">
               <Wind className="w-5 h-5 text-[#2d556e]" />
@@ -878,6 +997,7 @@ function App() {
       {/* VIEW D: SETTINGS PANEL */}
       {activeTab === 'settings' && (
         <main className="main-content">
+          <InteractiveBackground />
           <header className="main-header">
             <div className="header-status">
               <Sliders className="w-5 h-5 text-[#2d556e]" />
