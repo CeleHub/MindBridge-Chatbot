@@ -172,6 +172,10 @@ function App() {
   // SOS Crisis modal
   const [showCrisisModal, setShowCrisisModal] = useState(false);
 
+  // Help & Privacy Modal states
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+
   // Journal states
   const [journals, setJournals] = useState([]);
   const [activeJournal, setActiveJournal] = useState(null);
@@ -586,10 +590,10 @@ function App() {
           </button>
           
           <div className="sidebar-footer-links">
-            <button className="nav-item nav-item-footer" onClick={() => alert("MTU MindBridge Help Resources: Contact the Student Affairs Unit, Medical Centre, or speak to university triage staff.")}>
+            <button className="nav-item nav-item-footer" onClick={() => setShowHelpModal(true)}>
               <HelpCircle className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Help
             </button>
-            <button className="nav-item nav-item-footer" onClick={() => alert("Privacy Information: All conversation history is encrypted and stored locally in SQLite.")}>
+            <button className="nav-item nav-item-footer" onClick={() => setShowPrivacyModal(true)}>
               <Lock className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Privacy
             </button>
           </div>
@@ -1259,6 +1263,120 @@ function App() {
                 className="modal-close-btn"
               >
                 Close & Continue Chat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Help & Resources */}
+      {showHelpModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <div className="modal-header">
+              <div className="modal-icon-wrapper" style={{ backgroundColor: 'var(--primary-blue-glow)', color: 'var(--primary-blue)', border: '1px solid var(--panel-border)' }}>
+                <HelpCircle className="w-7 h-7" style={{ width: '28px', height: '28px' }} />
+              </div>
+              <div>
+                <h3 className="modal-title">MTU MindBridge Help Desk</h3>
+                <p className="modal-subtitle">Guide to using the student mental health companion.</p>
+              </div>
+            </div>
+
+            <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>What is MTU MindBridge?</h4>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                    MTU MindBridge is a 24/7 supplementary triage companion for Mountain Top University students. It uses Cognitive Behavioral Therapy (CBT) and Mindfulness principles to help you process stress, anxiety, or heavy academic workloads.
+                  </p>
+                </div>
+
+                <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>How to interact:</h4>
+                  <ul style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.6', paddingLeft: '20px', margin: 0 }}>
+                    <li><strong>Chat:</strong> Vent, request breathing guides, or reflect on automatic thoughts.</li>
+                    <li><strong>Journal:</strong> Log local private entries to track your emotions over time.</li>
+                    <li><strong>Mindfulness:</strong> Use the box breathing bubble or the 5-4-3-2-1 grounding check sheet.</li>
+                  </ul>
+                </div>
+
+                <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>Further Student Welfare Contacts:</h4>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5', marginBottom: '10px' }}>
+                    For additional administrative, hostel, or personal counseling questions:
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', background: '#f8fafc', padding: '10px 14px', borderRadius: '10px' }}>
+                      <span>Student Affairs Unit:</span>
+                      <a href="mailto:support@mtu.edu.ng" style={{ color: 'var(--primary-blue)', fontWeight: '700', textDecoration: 'none' }}>support@mtu.edu.ng</a>
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', background: '#f8fafc', padding: '10px 14px', borderRadius: '10px' }}>
+                      <span>Medical Centre Help Desk:</span>
+                      <strong style={{ color: 'var(--text-primary)' }}>+234 805 345 7707</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button 
+                onClick={() => setShowHelpModal(false)}
+                className="modal-close-btn"
+              >
+                Close Help Desk
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Privacy Policy */}
+      {showPrivacyModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <div className="modal-header">
+              <div className="modal-icon-wrapper" style={{ backgroundColor: 'var(--primary-blue-glow)', color: 'var(--primary-blue)', border: '1px solid var(--panel-border)' }}>
+                <Lock className="w-7 h-7" style={{ width: '28px', height: '28px' }} />
+              </div>
+              <div>
+                <h3 className="modal-title">Privacy & Data Security</h3>
+                <p className="modal-subtitle">Your trust and confidentiality are our priority.</p>
+              </div>
+            </div>
+
+            <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>Is my data secure?</h4>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                    Yes. All conversation transcripts, journal entries, and case summaries are encrypted and stored locally in a secure SQLite database environment.
+                  </p>
+                </div>
+
+                <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>How is my information used?</h4>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                    The dialogue logs are analyzed in real time to classify your emotional state (e.g. stress, anxiety) and provide personalized CBT techniques. A brief summary is generated by Gemini to remember your coping progress on subsequent sign-ins.
+                  </p>
+                </div>
+
+                <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>Clear Choices & Ownership:</h4>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                    You are in complete control of your data. You can log out of your session to lock your transcripts or delete your browser cache at any time. We do not sell or share any student information with third parties.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button 
+                onClick={() => setShowPrivacyModal(false)}
+                className="modal-close-btn"
+              >
+                Close Privacy Panel
               </button>
             </div>
           </div>
