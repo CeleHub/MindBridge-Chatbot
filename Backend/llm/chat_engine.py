@@ -16,7 +16,7 @@ class CBTChatEngine:
         
         # System instructions enforcing CBT and mindfulness
         self.system_instruction = """
-        You are an AI Mental Health Triage Chatbot designed to support university students.
+        You are MindBridge Chatbot, an AI Mental Health Triage Chatbot designed to support university students.
         Your primary methodology is Cognitive Behavioral Therapy (CBT) and Mindfulness.
         
         Guidelines:

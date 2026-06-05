@@ -46,3 +46,18 @@ class EmotionPredictor:
         # Returns a matplotlib figure
         fig = exp.as_pyplot_figure(label=predicted_idx)
         return fig
+
+    def explain_json(self, text, num_features=6):
+        """Returns LIME explanation weights as a list of dicts: [{'word': w, 'weight': wt}]."""
+        predicted_emotion = self.predict(text)[0]
+        classes_list = self.pipeline.classes_.tolist()
+        predicted_idx = classes_list.index(predicted_emotion)
+        exp = self.explainer.explain_instance(
+            text, 
+            self.pipeline.predict_proba, 
+            num_features=num_features,
+            labels=[predicted_idx]
+        )
+        weights = exp.as_list(label=predicted_idx)
+        return [{"word": w, "weight": float(wt)} for w, wt in weights]
+
