@@ -175,6 +175,7 @@ function App() {
   // Help & Privacy Modal states
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   // Journal states
   const [journals, setJournals] = useState([]);
@@ -556,8 +557,8 @@ function App() {
               <Wind className="w-4 h-4" /> Mindfulness
             </button>
             <button 
-              onClick={() => setActiveTab('settings')}
-              className={`nav-item ${activeTab === 'settings' ? 'active-green' : ''}`}
+              onClick={() => setShowSettingsModal(true)}
+              className="nav-item"
             >
               <Sliders className="w-4 h-4" /> Settings
             </button>
@@ -998,60 +999,70 @@ function App() {
         </main>
       )}
 
-      {/* VIEW D: SETTINGS PANEL */}
-      {activeTab === 'settings' && (
-        <main className="main-content">
-          <InteractiveBackground />
-          <header className="main-header">
-            <div className="header-status">
-              <Sliders className="w-5 h-5 text-[#2d556e]" />
-              <h2 className="header-status-title">Settings</h2>
-            </div>
-          </header>
-
-          <div style={{ padding: '40px', maxWidth: '640px', margin: '0 auto', width: '100%' }}>
-            <div className="metric-card" style={{ background: '#ffffff', padding: '32px' }}>
-              <h3 className="dashboard-title" style={{ marginBottom: '8px' }}>Interface Controls</h3>
-              <p className="breathing-sub" style={{ marginBottom: '24px' }}>
-                Manage MTU MindBridge interface preferences and diagnostic features.
-              </p>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0', borderBottom: '1px solid #f1f5f9' }}>
-                <div>
-                  <h4 style={{ fontSize: '14px', fontWeight: '700' }}>Admin Explainability Dashboard</h4>
-                  <p className="sidebar-footer-text" style={{ padding: 0 }}>
-                    Expose local scikit-learn emotion probabilities and LIME feature charts on the right.
-                  </p>
-                </div>
-                <button 
-                  onClick={() => setIsAdminMode(!isAdminMode)}
-                  className={`control-btn ${isAdminMode ? 'active' : ''}`}
-                  style={{ width: 'auto', gap: '8px' }}
-                >
-                  {isAdminMode ? 'Disable' : 'Enable'}
-                </button>
+      {/* MODAL: Settings */}
+      {showSettingsModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <div className="modal-header">
+              <div className="modal-icon-wrapper" style={{ backgroundColor: 'var(--primary-blue-glow)', color: 'var(--primary-blue)', border: '1px solid var(--panel-border)' }}>
+                <Sliders className="w-7 h-7" style={{ width: '28px', height: '28px' }} />
               </div>
+              <div>
+                <h3 className="modal-title">Interface Settings</h3>
+                <p className="modal-subtitle">Configure your MTU MindBridge environment.</p>
+              </div>
+            </div>
 
-              {user && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0' }}>
+            <div className="modal-body">
+              <div className="metric-card" style={{ background: '#f8fafc', padding: '24px', border: '1px solid var(--panel-border)', borderRadius: '16px', margin: 0 }}>
+                <h4 style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--primary-blue)', letterSpacing: '0.05em', marginBottom: '16px' }}>Interface Controls</h4>
+                
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px', borderBottom: '1px solid #e2e8f0' }}>
                   <div>
-                    <h4 style={{ fontSize: '14px', fontWeight: '700', color: '#dc2626' }}>Logout Session</h4>
-                    <p className="sidebar-footer-text" style={{ padding: 0 }}>
-                      Log out from {user.first_name}'s account and secure chat history.
+                    <h5 style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--text-primary)', margin: 0 }}>Admin Explainability Dashboard</h5>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', margin: '4px 0 0 0' }}>
+                      Expose scikit-learn classification weights and LIME feature charts on the right.
                     </p>
                   </div>
                   <button 
-                    onClick={handleLogout}
-                    className="control-btn"
-                    style={{ width: 'auto', color: '#dc2626', borderColor: 'rgba(220,38,38,0.1)' }}
+                    onClick={() => setIsAdminMode(!isAdminMode)}
+                    className={`control-btn ${isAdminMode ? 'active' : ''}`}
+                    style={{ width: 'auto', gap: '8px' }}
                   >
-                    Logout
+                    {isAdminMode ? 'Disable' : 'Enable'}
                   </button>
                 </div>
-              )}
+
+                {user && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '16px' }}>
+                    <div>
+                      <h5 style={{ fontSize: '13.5px', fontWeight: '700', color: '#dc2626', margin: 0 }}>Logout Session</h5>
+                      <p style={{ fontSize: '11px', color: 'var(--text-dim)', margin: '4px 0 0 0' }}>
+                        Log out from {user.first_name}'s account and secure chat history.
+                      </p>
+                    </div>
+                    <button 
+                      onClick={() => { handleLogout(); setShowSettingsModal(false); }}
+                      className="control-btn"
+                      style={{ width: 'auto', color: '#dc2626', borderColor: 'rgba(220,38,38,0.1)' }}
+                    >
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button 
+                onClick={() => setShowSettingsModal(false)}
+                className="modal-close-btn"
+              >
+                Close Settings
+              </button>
             </div>
           </div>
-        </main>
+        </div>
       )}
 
       {/* 3. RIGHT PANEL: Explainability Dashboard (Toggled via settings) */}
