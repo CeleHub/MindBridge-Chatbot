@@ -103,23 +103,23 @@ function InteractiveBackground() {
           const dy = mouse.y - y;
           const dist = Math.sqrt(dx * dx + dy * dy);
           
-          let radius = 1.2;
+          let radius = 1.6;
           let offsetX = 0;
           let offsetY = 0;
-          let opacity = 0.12;
+          let opacity = 0.26;
           
-          const maxDist = 140;
+          const maxDist = 160;
           if (dist < maxDist) {
             const force = (maxDist - dist) / maxDist;
             
             // Slight repel effect
             const angle = Math.atan2(dy, dx);
-            const repel = 8;
+            const repel = 12;
             offsetX = -Math.cos(angle) * force * repel;
             offsetY = -Math.sin(angle) * force * repel;
             
-            radius = 1.2 + force * 2.2;
-            opacity = 0.12 + force * 0.38;
+            radius = 1.6 + force * 3.0;
+            opacity = 0.26 + force * 0.44;
           }
           
           ctx.fillStyle = `rgba(${Math.round(activeColor.r)}, ${Math.round(activeColor.g)}, ${Math.round(activeColor.b)}, ${opacity})`;
