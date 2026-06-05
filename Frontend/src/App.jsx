@@ -23,7 +23,9 @@ import {
   Mic,
   ArrowUp,
   Check,
-  Info
+  Info,
+  HelpCircle,
+  Lock
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
@@ -403,8 +405,11 @@ function App() {
         <div>
           {/* Header & Logo */}
           <div className="sidebar-header">
-            <h1 className="logo-title">MindBridge</h1>
-            <p className="logo-subtitle">CBT Triage Companion</p>
+            <img src="/logo.png" alt="MindBridge Logo" className="sidebar-logo" />
+            <div>
+              <h1 className="logo-title">MindBridge</h1>
+              <p className="logo-subtitle">CBT Triage Companion</p>
+            </div>
           </div>
 
           {/* Action Button */}
@@ -460,9 +465,19 @@ function App() {
 
         {/* Sidebar Footer */}
         <div className="sidebar-footer">
-          <button onClick={() => setShowCrisisModal(true)} className="nav-item nav-item-footer" style={{ color: '#e11d48' }}>
+          <button onClick={() => setShowCrisisModal(true)} className="nav-item nav-item-footer" style={{ color: '#e11d48', fontWeight: '700' }}>
             <ShieldAlert className="w-4 h-4" /> Urgent Help (SOS)
           </button>
+          
+          <div className="sidebar-extra-links" style={{ display: 'flex', flexDirection: 'column', gap: '2px', borderTop: '1px solid rgba(0, 0, 0, 0.05)', paddingTop: '12px', marginBottom: '8px' }}>
+            <button className="nav-item nav-item-footer" style={{ padding: '8px 12px' }} onClick={() => alert("MindBridge Help Resources: Contact support or speak to university triage staff.")}>
+              <HelpCircle className="w-4 h-4" /> Help
+            </button>
+            <button className="nav-item nav-item-footer" style={{ padding: '8px 12px' }} onClick={() => alert("Privacy Information: All conversation history is encrypted and stored locally in SQLite.")}>
+              <Lock className="w-4 h-4" /> Privacy
+            </button>
+          </div>
+          
           <div className="sidebar-footer-text" style={{ padding: '0 12px', color: 'var(--text-dim)' }}>
             MindBridge AI Companion. A university final study tool. For triage support.
           </div>
@@ -512,55 +527,81 @@ function App() {
             </div>
           </header>
 
-          {/* Chat Body */}
           <div className="chat-area">
             {messages.length === 0 ? (
               /* MOCKUP WELCOME LANDING STATE */
               <div className="welcome-container">
-                <div className="lotus-wrapper">
-                  <Heart className="w-8 h-8" style={{ width: '32px', height: '32px' }} />
+                <div className="welcome-logo-wrapper">
+                  <img src="/logo.png" alt="MindBridge Logo" className="welcome-logo" />
                 </div>
                 <h2 className="welcome-title">
                   How are you feeling today{user ? `, ${user.first_name}` : ''}?
                 </h2>
                 <p className="welcome-desc">
-                  Take a breath and share what's on your mind. I'm here to listen and help.
+                  Take a breath and share what's on your mind. I'm here to listen.
                 </p>
 
                 {/* Categories cards */}
                 <div className="categories-grid">
                   <div 
-                    onClick={() => handleSend("I'm feeling anxious about coursework.")} 
+                    onClick={() => handleSend("I'm feeling anxious. Let's do some grounding exercises.")} 
                     className="category-card"
                   >
                     <div className="category-icon green">
                       <Wind className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
                     </div>
                     <h4 className="category-title">I'm feeling anxious</h4>
-                    <p className="category-desc">Grounding CBT prompts to return to your center.</p>
+                    <p className="category-desc">Gentle grounding exercises to find your center.</p>
                   </div>
 
                   <div 
-                    onClick={() => handleSend("I'm having trouble sleeping because I worry about deadlines.")} 
+                    onClick={() => handleSend("I need help sleeping. Do you have calming wind-downs or guides?")} 
                     className="category-card"
                   >
                     <div className="category-icon blue">
                       <Moon className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
                     </div>
                     <h4 className="category-title">I need help sleeping</h4>
-                    <p className="category-desc">Calming prompts and guides to wind down your mind.</p>
+                    <p className="category-desc">Calming sounds and guided wind-downs.</p>
                   </div>
 
                   <div 
-                    onClick={() => handleSend("I just want to vent about my university workload.")} 
+                    onClick={() => handleSend("I just want to vent in a safe space.")} 
                     className="category-card"
                   >
-                    <div className="category-icon beige">
-                      <Smile className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
+                    <div className="category-icon gray">
+                      <MessageSquare className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
                     </div>
                     <h4 className="category-title">Just want to talk</h4>
-                    <p className="category-desc">A secure, clinical-prompted space to unload details.</p>
+                    <p className="category-desc">A safe, non-judgmental space to vent.</p>
                   </div>
+                </div>
+
+                {/* Lifted Chat Input Bar for New Chat */}
+                <div className="lifted-chat-bar-wrapper">
+                  <div className="input-container">
+                    <textarea
+                      ref={chatInputRef}
+                      rows={1}
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={handleKeyPress}
+                      placeholder="Tell me what's on your mind..."
+                      disabled={isLoading}
+                      className="chat-textarea"
+                    />
+                    <button className="mic-btn" title="Microphone (Decoration)" disabled>
+                      <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                    <button 
+                      onClick={() => handleSend()}
+                      disabled={isLoading || !input.trim()}
+                      className="send-btn"
+                    >
+                      <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                  </div>
+                  <p className="input-footnote">Everything you share is private and encrypted.</p>
                 </div>
               </div>
             ) : (
@@ -628,31 +669,33 @@ function App() {
           </div>
 
           {/* Chat Input Footer */}
-          <footer className="chat-footer">
-            <div className="input-container">
-              <textarea
-                ref={chatInputRef}
-                rows={1}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyPress}
-                placeholder="Tell me what's on your mind..."
-                disabled={isLoading}
-                className="chat-textarea"
-              />
-              <button className="mic-btn" title="Microphone (Decoration)" disabled>
-                <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-              </button>
-              <button 
-                onClick={() => handleSend()}
-                disabled={isLoading || !input.trim()}
-                className="send-btn"
-              >
-                <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-              </button>
-            </div>
-            <p className="input-footnote">Everything you share is private and encrypted.</p>
-          </footer>
+          {messages.length > 0 && (
+            <footer className="chat-footer">
+              <div className="input-container">
+                <textarea
+                  ref={chatInputRef}
+                  rows={1}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyPress}
+                  placeholder="Tell me what's on your mind..."
+                  disabled={isLoading}
+                  className="chat-textarea"
+                />
+                <button className="mic-btn" title="Microphone (Decoration)" disabled>
+                  <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                </button>
+                <button 
+                  onClick={() => handleSend()}
+                  disabled={isLoading || !input.trim()}
+                  className="send-btn"
+                >
+                  <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                </button>
+              </div>
+              <p className="input-footnote">Everything you share is private and encrypted.</p>
+            </footer>
+          )}
         </main>
       )}
 
