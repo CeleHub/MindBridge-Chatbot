@@ -439,7 +439,7 @@ h1, h2, h3, h4 {
 
 /* Lifted Chat Input Bar for New Chat */
 .lifted-chat-bar-wrapper {
-  max-w: 680px;
+  max-width: 500px;
   width: 100%;
   margin: 0 auto;
   text-align: center;
@@ -563,8 +563,9 @@ h1, h2, h3, h4 {
 }
 
 .input-container {
-  max-w: 680px;
+  max-width: 500px;
   width: 100%;
+  margin: 0 auto;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 28px;
