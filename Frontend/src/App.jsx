@@ -146,9 +146,65 @@ function InteractiveBackground() {
   return <canvas ref={canvasRef} className="interactive-bg-canvas" />;
 }
 
+const generateGreetings = (name) => {
+  const list = [];
+  const prefixes = [
+    "How are you feeling today",
+    "How has your day been so far",
+    "What's on your mind today",
+    "How is your heart feeling today",
+    "How are you holding up today",
+    "How has your energy been today",
+    "What kind of day has it been for you",
+    "How has your headspace been today",
+    "How are things going for you today",
+    "How are you doing this day",
+    "How is your mood looking today",
+    "How have your thoughts been today",
+    "What brings you here today",
+    "How is everything going today",
+    "How has your day treated you today",
+    "How are you feeling in this moment",
+    "How is your state of mind today",
+    "How has your mental space been today",
+    "How has the day unfolded for you",
+    "How is your spirit feeling today",
+    "How is your energy level today",
+    "What are you feeling right now",
+    "How is your perspective today",
+    "How are you pacing yourself today",
+    "How have you been coping today"
+  ];
+  const midpoints = [
+    "",
+    `, ${name}`,
+    `, dear ${name}`,
+    `, our friend ${name}`,
+    `, ${name}, in this safe space`
+  ];
+  const suffixes = [
+    "?",
+    ". Ready to reflect?",
+    ". How can I support you today?",
+    ". Let's check in.",
+    ". Take a deep breath and share."
+  ];
+  for (const p of prefixes) {
+    for (const m of midpoints) {
+      for (const s of suffixes) {
+        list.push(`${p}${m}${s}`);
+      }
+    }
+  }
+  return list;
+};
+
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
+
+  // Greeting state
+  const [greeting, setGreeting] = useState('');
 
   // Auth states
   const [user, setUser] = useState(null);
@@ -219,8 +275,13 @@ function App() {
     }
   }, []);
 
-  // Fetch conversations when user logs in
+  // Fetch conversations and set greeting when user state changes
   useEffect(() => {
+    const name = user ? user.first_name : 'student';
+    const greetingsList = generateGreetings(name);
+    const randomGreeting = greetingsList[Math.floor(Math.random() * greetingsList.length)];
+    setGreeting(randomGreeting);
+
     if (user) {
       fetchConversations();
       fetchJournals();
@@ -430,6 +491,10 @@ function App() {
     setLastMetrics(null);
     setError(null);
     setActiveTab('chat');
+    const name = user ? user.first_name : 'student';
+    const greetingsList = generateGreetings(name);
+    const randomGreeting = greetingsList[Math.floor(Math.random() * greetingsList.length)];
+    setGreeting(randomGreeting);
   };
 
   const clearChat = () => {
@@ -437,6 +502,10 @@ function App() {
     setCurrentConvId(null);
     setLastMetrics(null);
     setError(null);
+    const name = user ? user.first_name : 'student';
+    const greetingsList = generateGreetings(name);
+    const randomGreeting = greetingsList[Math.floor(Math.random() * greetingsList.length)];
+    setGreeting(randomGreeting);
   };
 
   // --- Journal Integrations ---
@@ -653,11 +722,8 @@ function App() {
             {messages.length === 0 ? (
               /* MOCKUP WELCOME LANDING STATE */
               <div className="welcome-container">
-                <div className="welcome-logo-wrapper">
-                  <img src="/MTU-logo.jpg" alt="MindBridge Logo" className="welcome-logo" />
-                </div>
                 <h2 className="welcome-title">
-                  How are you feeling today{user ? `, ${user.first_name}` : ''}?
+                  {greeting}
                 </h2>
                 <p className="welcome-desc">
                   This space is strictly for Mountain Top University students. Take a breath, and share what's on your mind. I'm here to listen and support you.
