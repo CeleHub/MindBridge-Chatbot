@@ -1,9 +1,4 @@
-pandas
-scikit-learn
-lime
-matplotlib
 google-generativeai
 python-dotenv
-groq
 fastapi
 uvicorn

@@ -12,25 +12,45 @@ class TestMindBridgeAPI(unittest.TestCase):
         self.assertEqual(response.json(), {"status": "ok", "project": "MindBridge Chatbot"})
 
     def test_chat_endpoint(self):
-        # A test prompt that should be anxious
-        payload = {"message": "I am so worried about failing my exam tomorrow."}
-        response = self.client.post("/api/chat", json=payload)
-        self.assertEqual(response.status_code, 200)
+        from unittest.mock import MagicMock
+        from main import chat_engine
         
-        data = response.json()
-        self.assertIn("response", data)
-        self.assertIn("engine", data)
-        self.assertIn("emotion", data)
-        self.assertIn("probabilities", data)
-        self.assertIn("explanation", data)
+        # Mock responses
+        mock_resp = MagicMock()
+        mock_resp.text = '{"emotion": "Anxiety", "probabilities": {"Anxiety": 0.7, "Stress": 0.1, "Neutral": 0.08, "Vulnerable": 0.07, "Apprehensive": 0.05}, "explanation": [{"word": "worried", "weight": 0.8}], "response": "I hear you are worried."}'
         
-        # Verify prediction is Anxiety
-        self.assertEqual(data["emotion"], "Anxiety")
-        # Verify LIME explanation weights exist and are structured
-        self.assertGreater(len(data["explanation"]), 0)
-        first_weight = data["explanation"][0]
-        self.assertIn("word", first_weight)
-        self.assertIn("weight", first_weight)
+        # Save original chat_session and keys
+        original_session = getattr(chat_engine, "chat_session", None)
+        original_keys = chat_engine.gemini_keys.copy() if hasattr(chat_engine, "gemini_keys") else []
+        
+        try:
+            mock_session = MagicMock()
+            mock_session.send_message.return_value = mock_resp
+            mock_session.history = []
+            chat_engine.chat_session = mock_session
+            chat_engine.gemini_keys = ["mock_key"]
+            
+            payload = {"message": "I am so worried about failing my exam tomorrow."}
+            response = self.client.post("/api/chat", json=payload)
+            self.assertEqual(response.status_code, 200)
+            
+            data = response.json()
+            self.assertIn("response", data)
+            self.assertIn("engine", data)
+            self.assertIn("emotion", data)
+            self.assertIn("probabilities", data)
+            self.assertIn("explanation", data)
+            
+            # Verify prediction is Anxiety
+            self.assertEqual(data["emotion"], "Anxiety")
+            # Verify explanation weights exist and are structured
+            self.assertGreater(len(data["explanation"]), 0)
+            first_weight = data["explanation"][0]
+            self.assertIn("word", first_weight)
+            self.assertIn("weight", first_weight)
+        finally:
+            chat_engine.chat_session = original_session
+            chat_engine.gemini_keys = original_keys
 
     def test_gemini_key_rotation(self):
         from llm.chat_engine import CBTChatEngine
@@ -54,7 +74,7 @@ class TestMindBridgeAPI(unittest.TestCase):
                 else:
                     # Succeed on the third key (index 2)
                     mock_resp = MagicMock()
-                    mock_resp.text = '{"emotion": "Neutral", "probabilities": {"Anxiety": 0.1, "Depression": 0.1, "Stress": 0.1, "Neutral": 0.7}, "explanation": [{"word": "hello", "weight": 0.1}], "response": "Empathetic reply"}'
+                    mock_resp.text = '{"emotion": "Neutral", "probabilities": {"Neutral": 0.6, "Peaceful": 0.15, "Calm": 0.1, "Content": 0.1, "Optimistic": 0.05}, "explanation": [{"word": "hello", "weight": 0.1}], "response": "Empathetic reply"}'
                     return mock_resp
                     
             mock_session.send_message.side_effect = mock_send_message

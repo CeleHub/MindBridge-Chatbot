@@ -28,10 +28,12 @@
   --accent-green-text: #15803d;
   
   /* Emotion Colors */
-  --color-anxiety: #d97706; /* Amber */
-  --color-depression: #2563eb; /* Blue */
-  --color-stress: #dc2626; /* Red */
-  --color-neutral: #16a34a; /* Green */
+  --color-anxiety: #f59e0b; /* Amber */
+  --color-depression: #3b82f6; /* Blue */
+  --color-stress: #ef4444; /* Crimson */
+  --color-neutral: #64748b; /* Slate Grey */
+  --color-happy: #10b981; /* Emerald Green */
+  --color-anger: #ea580c; /* Orange-Red */
   
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
   --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);

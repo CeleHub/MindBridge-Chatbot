@@ -199,6 +199,35 @@ const generateGreetings = (name) => {
   return list;
 };
 
+const getEmotionColor = (emotion) => {
+  if (!emotion) return 'var(--color-neutral)';
+  const name = emotion.toLowerCase();
+  
+  // Happy / Positive Group
+  if (['happy', 'joy', 'excited', 'peaceful', 'optimistic', 'grateful', 'proud', 'hopeful', 'cheerful', 'content', 'satisfied', 'calm', 'ecstatic', 'serene', 'cheerful', 'contented'].some(e => name.includes(e))) {
+    return 'var(--color-happy)';
+  }
+  // Anxiety / Fear Group
+  if (['anxious', 'worry', 'scared', 'fear', 'nervous', 'panic', 'dread', 'apprehensive', 'insecure', 'vulnerable', 'uneasy', 'alarmed', 'jittery'].some(e => name.includes(e))) {
+    return 'var(--color-anxiety)';
+  }
+  // Depression / Sadness Group
+  if (['sad', 'depressed', 'lonely', 'hopeless', 'melanchol', 'grief', 'hurt', 'disappointed', 'miserable', 'empty', 'gloom', 'despair', 'sorrow', 'down'].some(e => name.includes(e))) {
+    return 'var(--color-depression)';
+  }
+  // Anger / Frustration Group
+  if (['angr', 'frustrat', 'furious', 'irritat', 'annoy', 'resent', 'bitter', 'offend', 'mad', 'rage', 'hostile', 'disgust'].some(e => name.includes(e))) {
+    return 'var(--color-anger)';
+  }
+  // Stress / Pressure Group
+  if (['stress', 'overwhelm', 'exhaust', 'tired', 'pressur', 'burnout', 'fatigue', 'heavy', 'burdened', 'tense'].some(e => name.includes(e))) {
+    return 'var(--color-stress)';
+  }
+  
+  // Default fallback
+  return 'var(--color-neutral)';
+};
+
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
@@ -1137,7 +1166,7 @@ function App() {
               <div className="metric-card">
                 <p className="metric-label">Inferred Emotional State</p>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <h3 className="metric-value">
+                  <h3 className="metric-value" style={{ color: getEmotionColor(lastMetrics.emotion) }}>
                     {lastMetrics.emotion}
                   </h3>
                   <span style={{ fontSize: '11px', color: 'var(--primary-blue)', fontWeight: '600' }}>
@@ -1152,10 +1181,7 @@ function App() {
                 <div className="chart-container">
                   {Object.entries(lastMetrics.probs).map(([emotion, prob]) => {
                     const pct = Math.round(prob * 100);
-                    let colorVar = 'var(--color-neutral)';
-                    if (emotion === 'Anxiety') colorVar = 'var(--color-anxiety)';
-                    else if (emotion === 'Depression') colorVar = 'var(--color-depression)';
-                    else if (emotion === 'Stress') colorVar = 'var(--color-stress)';
+                    const colorVar = getEmotionColor(emotion);
 
                     return (
                       <div key={emotion} className="chart-row">

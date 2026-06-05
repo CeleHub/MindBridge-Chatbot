@@ -1,9 +1,7 @@
 import os
 import json
 import google.generativeai as genai
-from groq import Groq
 from dotenv import load_dotenv
-from llm.manual_engine import ManualEngine
 
 load_dotenv()
 
@@ -21,7 +19,6 @@ class CBTChatEngine:
             self.gemini_keys.append(single_key)
             
         self.current_key_idx = 0
-        groq_key = os.getenv("GROQ_API_KEY", "")
         
         # System instructions enforcing CBT, emotion categorization, and trigger weights
         self.system_instruction = """
@@ -29,7 +26,7 @@ class CBTChatEngine:
         Your primary methodology is Cognitive Behavioral Therapy (CBT) and Mindfulness.
         
         You perform two tasks for every user message:
-        1. Emotion Classification: Analyze the user's message and predict their primary emotional state out of: 'Anxiety', 'Depression', 'Stress', 'Neutral'.
+        1. Emotion Classification: Analyze the user's message and predict their primary emotional state from a broad, granular vocabulary of over 100 emotional states (e.g. 'Optimistic', 'Lonely', 'Frustrated', 'Peaceful', 'Overwhelmed', 'Nervous', 'Excited', 'Grateful', 'Exhausted', 'Insecure', 'Panicky', 'Sad', 'Angry', 'Anxious', 'Depressed', 'Stressed', 'Neutral', 'Vulnerable', etc.). Choose the single word that most precisely fits the user's current feeling.
         2. CBT Response: Formulate an empathetic, conversational reply according to CBT and mindfulness principles.
         
         Guidelines:
@@ -41,35 +38,29 @@ class CBTChatEngine:
         Response Format:
         You must return a JSON object with the following structure:
         {
-          "emotion": "Anxiety" | "Depression" | "Stress" | "Neutral",
+          "emotion": string, // The single chosen primary emotional state (e.g. "Optimistic", "Frustrated", "Lonely")
           "probabilities": {
-            "Anxiety": float,
-            "Depression": float,
-            "Stress": float,
-            "Neutral": float
+            // A dictionary containing exactly the top 5 most prominent emotional states for this message and their calculated confidence floats (0.0 to 1.0)
+            "PrimaryEmotionName": float,
+            "SecondEmotionName": float,
+            "ThirdEmotionName": float,
+            "FourthEmotionName": float,
+            "FifthEmotionName": float
           },
           "explanation": [
             {
               "word": string, // A key word from the user's input message that strongly contributed to this emotion classification
-              "weight": float // A float score between -1.0 and 1.0 showing feature importance (positive for supporting the emotion, negative for countering it)
+              "weight": float // A float score between -1.0 and 1.0 showing feature importance (positive for supporting, negative for countering)
             }
           ],
           "response": string // Your empathetic, conversational CBT reply
         }
         
-        Note: The sum of probabilities for the four emotions must be close to 1.0. Include up to 6 key words in the explanation list.
+        Note: The sum of probabilities for the top 5 emotions in the probabilities dictionary must be close to 1.0. Include up to 6 key words in the explanation list.
         """
         
         # Initialize Gemini client
         self._init_gemini_client()
-        
-        # Initialize Groq
-        self.groq_client = None
-        if groq_key:
-            self.groq_client = Groq(api_key=groq_key)
-            
-        # Initialize Manual Engine
-        self.manual_engine = ManualEngine()
         
     def _init_gemini_client(self, history=None):
         """
@@ -97,11 +88,12 @@ class CBTChatEngine:
     def get_response_json(self, prompt, user_message):
         """
         Queries the LLM requesting structured JSON output (emotion, probabilities, explanation, response).
-        If the primary LLM fails, rotates key and retries. If all fail, falls back to Groq/Llama 3 or Manual offline logic.
+        If the primary LLM fails, rotates key and retries.
         returns a dictionary with keys: response, engine, emotion, probabilities, explanation
         """
         # --- TIER 1: GEMINI WITH ROTATION ---
         num_keys = len(self.gemini_keys)
+        last_exception = None
         for attempt in range(max(1, num_keys)):
             if not self.gemini_keys:
                 break
@@ -121,6 +113,7 @@ class CBTChatEngine:
                         "explanation": data["explanation"]
                     }
             except Exception as e:
+                last_exception = e
                 print(f"Gemini Level 1 Attempt {attempt + 1} Failed (Key Index {self.current_key_idx}): {e}")
                 if num_keys > 1:
                     old_history = []
@@ -134,61 +127,5 @@ class CBTChatEngine:
                     self.current_key_idx = (self.current_key_idx + 1) % num_keys
                     print(f"Rotating Gemini key to index {self.current_key_idx}...")
                     self._init_gemini_client(history=old_history)
-            
-        # --- TIER 2: GROQ (Llama 3 JSON mode) ---
-        if self.groq_client:
-            try:
-                chat_completion = self.groq_client.chat.completions.create(
-                    messages=[
-                        {"role": "system", "content": self.system_instruction},
-                        {"role": "user", "content": prompt}
-                    ],
-                    model="llama-3.3-70b-versatile",
-                    response_format={"type": "json_object"}
-                )
-                res_text = chat_completion.choices[0].message.content
-                data = json.loads(res_text.strip())
-                if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
-                    return {
-                        "response": data["response"],
-                        "engine": "Groq (Backup AI)",
-                        "emotion": data["emotion"],
-                        "probabilities": data["probabilities"],
-                        "explanation": data["explanation"]
-                    }
-            except Exception as e2:
-                print(f"Groq Level 2 Error: {e2}")
-                
-        # --- TIER 3: LOCAL OFFLINE RULES FALLBACK ---
-        emotion = "Neutral"
-        msg_lower = user_message.lower()
-        if any(w in msg_lower for w in ["anxious", "worry", "stress", "exam", "deadline", "scared", "nervous"]):
-            emotion = "Anxiety"
-        elif any(w in msg_lower for w in ["depressed", "sad", "unhappy", "miserable", "cry", "hopeless"]):
-            emotion = "Depression"
-        elif any(w in msg_lower for w in ["stress", "overwhelm", "pressure", "tired", "heavy"]):
-            emotion = "Stress"
-            
-        probabilities = {
-            "Anxiety": 0.7 if emotion == "Anxiety" else 0.1,
-            "Depression": 0.7 if emotion == "Depression" else 0.1,
-            "Stress": 0.7 if emotion == "Stress" else 0.1,
-            "Neutral": 0.7 if emotion == "Neutral" else 0.1
-        }
-        total = sum(probabilities.values())
-        probabilities = {k: v / total for k, v in probabilities.items()}
-        
-        words = [w.strip(".,!?") for w in user_message.split() if len(w.strip(".,!?")) > 3]
-        explanation = [{"word": w[:15], "weight": 0.45} for w in words][:4]
-        if not explanation:
-            explanation = [{"word": "message", "weight": 0.1}]
-            
-        fallback_text = self.manual_engine.get_fallback_response(user_message, emotion)
-        
-        return {
-            "response": fallback_text,
-            "engine": "Manual Engine (Local Offline AI)",
-            "emotion": emotion,
-            "probabilities": probabilities,
-            "explanation": explanation
-        }
+                    
+        raise RuntimeError(f"All configured Gemini API keys failed. Last error: {last_exception}")
