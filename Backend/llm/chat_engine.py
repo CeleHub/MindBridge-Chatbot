@@ -9,11 +9,19 @@ load_dotenv()
 
 class CBTChatEngine:
     def __init__(self):
-        gemini_key = os.getenv("GEMINI_API_KEY", "")
+        # Load multiple keys from GEMINI_API_KEYS (comma separated list) or GEMINI_API_KEY
+        gemini_keys_str = os.getenv("GEMINI_API_KEYS", "")
+        if gemini_keys_str:
+            self.gemini_keys = [k.strip() for k in gemini_keys_str.split(",") if k.strip()]
+        else:
+            self.gemini_keys = []
+            
+        single_key = os.getenv("GEMINI_API_KEY", "")
+        if single_key and single_key not in self.gemini_keys:
+            self.gemini_keys.append(single_key)
+            
+        self.current_key_idx = 0
         groq_key = os.getenv("GROQ_API_KEY", "")
-        
-        # Initialize Gemini
-        genai.configure(api_key=gemini_key)
         
         # System instructions enforcing CBT, emotion categorization, and trigger weights
         self.system_instruction = """
@@ -52,12 +60,8 @@ class CBTChatEngine:
         Note: The sum of probabilities for the four emotions must be close to 1.0. Include up to 6 key words in the explanation list.
         """
         
-        self.gemini_model = genai.GenerativeModel(
-            model_name="gemini-2.5-flash",
-            system_instruction=self.system_instruction,
-            generation_config={"response_mime_type": "application/json"}
-        )
-        self.chat_session = self.gemini_model.start_chat(history=[])
+        # Initialize Gemini client
+        self._init_gemini_client()
         
         # Initialize Groq
         self.groq_client = None
@@ -67,26 +71,69 @@ class CBTChatEngine:
         # Initialize Manual Engine
         self.manual_engine = ManualEngine()
         
+    def _init_gemini_client(self, history=None):
+        """
+        Initializes the Gemini model and chat session with the currently selected API key.
+        Resumes conversation history if provided.
+        """
+        if not self.gemini_keys:
+            print("No Gemini API keys configured.")
+            return False
+            
+        key = self.gemini_keys[self.current_key_idx]
+        try:
+            genai.configure(api_key=key)
+            self.gemini_model = genai.GenerativeModel(
+                model_name="gemini-2.5-flash",
+                system_instruction=self.system_instruction,
+                generation_config={"response_mime_type": "application/json"}
+            )
+            self.chat_session = self.gemini_model.start_chat(history=history or [])
+            return True
+        except Exception as e:
+            print(f"Error configuring Gemini with key index {self.current_key_idx}: {e}")
+            return False
+        
     def get_response_json(self, prompt, user_message):
         """
         Queries the LLM requesting structured JSON output (emotion, probabilities, explanation, response).
-        If the primary LLM fails, falls back to Groq/Llama 3 or Manual offline logic.
+        If the primary LLM fails, rotates key and retries. If all fail, falls back to Groq/Llama 3 or Manual offline logic.
         returns a dictionary with keys: response, engine, emotion, probabilities, explanation
         """
-        # --- TIER 1: GEMINI ---
-        try:
-            response = self.chat_session.send_message(prompt)
-            data = json.loads(response.text.strip())
-            if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
-                return {
-                    "response": data["response"],
-                    "engine": "Gemini (Primary AI)",
-                    "emotion": data["emotion"],
-                    "probabilities": data["probabilities"],
-                    "explanation": data["explanation"]
-                }
-        except Exception as e:
-            print(f"Gemini Level 1 Error: {e}")
+        # --- TIER 1: GEMINI WITH ROTATION ---
+        num_keys = len(self.gemini_keys)
+        for attempt in range(max(1, num_keys)):
+            if not self.gemini_keys:
+                break
+                
+            try:
+                if not hasattr(self, "chat_session") or self.chat_session is None:
+                    self._init_gemini_client()
+                
+                response = self.chat_session.send_message(prompt)
+                data = json.loads(response.text.strip())
+                if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
+                    return {
+                        "response": data["response"],
+                        "engine": f"Gemini (Primary AI - Key {self.current_key_idx + 1})",
+                        "emotion": data["emotion"],
+                        "probabilities": data["probabilities"],
+                        "explanation": data["explanation"]
+                    }
+            except Exception as e:
+                print(f"Gemini Level 1 Attempt {attempt + 1} Failed (Key Index {self.current_key_idx}): {e}")
+                if num_keys > 1:
+                    old_history = []
+                    if hasattr(self, "chat_session") and self.chat_session is not None:
+                        try:
+                            old_history = self.chat_session.history
+                        except Exception:
+                            pass
+                    
+                    # Rotate index
+                    self.current_key_idx = (self.current_key_idx + 1) % num_keys
+                    print(f"Rotating Gemini key to index {self.current_key_idx}...")
+                    self._init_gemini_client(history=old_history)
             
         # --- TIER 2: GROQ (Llama 3 JSON mode) ---
         if self.groq_client:
