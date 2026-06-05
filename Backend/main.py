@@ -12,7 +12,7 @@ import database as db
 
 load_dotenv()
 
-app = FastAPI(title="MTU MindBridge Chatbot API")
+app = FastAPI(title="MindBridge Chatbot API")
 
 # Configure CORS
 app.add_middleware(
@@ -54,7 +54,7 @@ def update_user_case_summary_bg(user_id: int, conversation_id: int):
         
         # 3. Request Gemini to summarize
         prompt = f"""
-        You are an AI clinical supervisor analyzing a chat log of a student using the MTU MindBridge CBT Chatbot.
+        You are an AI clinical supervisor analyzing a chat log of a student using the MindBridge CBT Chatbot.
         Here is the student's existing case summary:
         {existing_summary if existing_summary else "No previous summary exists."}
 
@@ -118,7 +118,7 @@ class JournalSaveRequest(BaseModel):
 
 @app.get("/api/status")
 async def status():
-    return {"status": "ok", "project": "MTU MindBridge Chatbot"}
+    return {"status": "ok", "project": "MindBridge Chatbot"}
 
 # 1. Auth Endpoints
 

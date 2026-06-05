@@ -1,15 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Brain, 
-  Heart, 
-  Sparkles, 
-  ShieldAlert, 
-  Send, 
-  RefreshCw, 
-  Sliders, 
-  User, 
-  Bot, 
-  ExternalLink, 
+import {
+  Brain,
+  Heart,
+  Sparkles,
+  ShieldAlert,
+  Send,
+  RefreshCw,
+  Sliders,
+  User,
+  Bot,
+  ExternalLink,
   AlertTriangle,
   ChevronRight,
   MessageSquare,
@@ -39,16 +39,16 @@ function InteractiveBackground() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     let animationFrameId;
-    
+
     const resizeCanvas = () => {
       const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width;
       canvas.height = rect.height;
     };
-    
+
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
-    
+
     const handleMouseMove = (e) => {
       const rect = canvas.getBoundingClientRect();
       mouseRef.current = {
@@ -56,15 +56,15 @@ function InteractiveBackground() {
         y: e.clientY - rect.top
       };
     };
-    
+
     const parent = canvas.parentElement;
     parent.addEventListener('mousemove', handleMouseMove);
-    
+
     const handleMouseLeave = () => {
       mouseRef.current = { x: -1000, y: -1000 };
     };
     parent.addEventListener('mouseleave', handleMouseLeave);
-    
+
     const colors = [
       { r: 45, g: 85, b: 110 },   // Blue-teal
       { r: 21, g: 128, b: 61 },   // Calming green
@@ -72,68 +72,68 @@ function InteractiveBackground() {
       { r: 217, g: 119, b: 6 },   // Soft amber
     ];
     let currentColorIndex = 0;
-    
+
     const interval = setInterval(() => {
       currentColorIndex = (currentColorIndex + 1) % colors.length;
     }, 4000);
-    
+
     let activeColor = { ...colors[0] };
     const spacing = 32;
-    
+
     const render = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
+
       const mouse = mouseRef.current;
       const target = colors[currentColorIndex];
-      
+
       // Interpolate colors smoothly
       activeColor.r += (target.r - activeColor.r) * 0.03;
       activeColor.g += (target.g - activeColor.g) * 0.03;
       activeColor.b += (target.b - activeColor.b) * 0.03;
-      
+
       const rows = Math.ceil(canvas.height / spacing);
       const cols = Math.ceil(canvas.width / spacing);
-      
+
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const x = c * spacing + spacing / 2;
           const y = r * spacing + spacing / 2;
-          
+
           const dx = mouse.x - x;
           const dy = mouse.y - y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          
+
           let radius = 1.6;
           let offsetX = 0;
           let offsetY = 0;
           let opacity = 0.26;
-          
+
           const maxDist = 160;
           if (dist < maxDist) {
             const force = (maxDist - dist) / maxDist;
-            
+
             // Slight repel effect
             const angle = Math.atan2(dy, dx);
             const repel = 12;
             offsetX = -Math.cos(angle) * force * repel;
             offsetY = -Math.sin(angle) * force * repel;
-            
+
             radius = 1.6 + force * 3.0;
             opacity = 0.26 + force * 0.44;
           }
-          
+
           ctx.fillStyle = `rgba(${Math.round(activeColor.r)}, ${Math.round(activeColor.g)}, ${Math.round(activeColor.b)}, ${opacity})`;
           ctx.beginPath();
           ctx.arc(x + offsetX, y + offsetY, radius, 0, Math.PI * 2);
           ctx.fill();
         }
       }
-      
+
       animationFrameId = requestAnimationFrame(render);
     };
-    
+
     render();
-    
+
     return () => {
       window.removeEventListener('resize', resizeCanvas);
       parent.removeEventListener('mousemove', handleMouseMove);
@@ -149,7 +149,7 @@ function InteractiveBackground() {
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
-  
+
   // Auth states
   const [user, setUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -182,7 +182,7 @@ function App() {
   const [activeJournal, setActiveJournal] = useState(null);
   const [journalTitle, setJournalTitle] = useState('');
   const [journalContent, setJournalContent] = useState('');
-  
+
   // Clinical Profile Case summary memory state
   const [caseSummary, setCaseSummary] = useState('');
 
@@ -244,7 +244,7 @@ function App() {
   // Interactive Breathing Cycle Timer (4s Inhale, 4s Hold, 4s Exhale)
   useEffect(() => {
     if (activeTab !== 'mindfulness') return;
-    
+
     const interval = setInterval(() => {
       setBreathingPhase(prev => {
         if (prev === 'inhale') return 'hold';
@@ -309,7 +309,7 @@ function App() {
     e.preventDefault();
     setAuthError('');
     const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-    const body = authMode === 'login' 
+    const body = authMode === 'login'
       ? { username: authForm.username, password: authForm.password }
       : { username: authForm.username, password: authForm.password, first_name: authForm.firstName };
 
@@ -520,21 +520,21 @@ function App() {
 
   return (
     <div className="app-container">
-      
+
       {/* 1. LEFT PANEL: Sidebar */}
       <aside className="sidebar">
         <div>
           {/* Header & Logo */}
           <div className="sidebar-header">
-            <img src="/MTU-logo.jpg" alt="MTU MindBridge Logo" className="sidebar-logo" />
+            <img src="/MTU-logo.jpg" alt="MindBridge Logo" className="sidebar-logo" />
             <div>
-              <h1 className="logo-title">MTU MindBridge</h1>
+              <h1 className="logo-title">MindBridge</h1>
               <p className="logo-subtitle">MTU Student Triage Companion</p>
             </div>
           </div>
 
           {/* Action Button */}
-          <button 
+          <button
             onClick={startNewChat}
             className="nav-item active-blue"
             style={{ marginBottom: '20px', justifyContent: 'center', fontWeight: '700' }}
@@ -544,19 +544,19 @@ function App() {
 
           {/* Navigation Links */}
           <nav className="nav-list">
-            <button 
+            <button
               onClick={() => setActiveTab('journal')}
               className={`nav-item ${activeTab === 'journal' ? 'active-green' : ''}`}
             >
               <BookOpen className="w-4 h-4" /> Journal
             </button>
-            <button 
+            <button
               onClick={() => setActiveTab('mindfulness')}
               className={`nav-item ${activeTab === 'mindfulness' ? 'active-green' : ''}`}
             >
               <Wind className="w-4 h-4" /> Mindfulness
             </button>
-            <button 
+            <button
               onClick={() => setShowSettingsModal(true)}
               className="nav-item"
             >
@@ -570,7 +570,7 @@ function App() {
               <p className="sidebar-section-title">Recent Conversations</p>
               <div className="recent-list">
                 {conversations.map((c) => (
-                  <button 
+                  <button
                     key={c.id}
                     onClick={() => loadConversation(c.id)}
                     className={`recent-item ${currentConvId === c.id ? 'active' : ''}`}
@@ -589,7 +589,7 @@ function App() {
           <button onClick={() => setShowCrisisModal(true)} className="sidebar-sos-btn">
             <ShieldAlert className="w-4 h-4" style={{ width: '15px', height: '15px' }} /> Urgent Help (SOS)
           </button>
-          
+
           <div className="sidebar-footer-links">
             <button className="nav-item nav-item-footer" onClick={() => setShowHelpModal(true)}>
               <HelpCircle className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Help
@@ -598,9 +598,9 @@ function App() {
               <Lock className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Privacy
             </button>
           </div>
-          
+
           <p className="sidebar-footer-text">
-            MTU MindBridge AI Companion · Mountain Top University Student Support.
+            MindBridge Chatbot · Mountain Top University Student Support.
           </p>
         </div>
       </aside>
@@ -615,9 +615,9 @@ function App() {
           <header className="main-header">
             <div className="header-status">
               <div className="pulse-indicator"></div>
-              <h2 className="header-status-title">MTU MindBridge Session</h2>
+              <h2 className="header-status-title">MindBridge</h2>
             </div>
-            
+
             <div className="header-actions">
               {error && (
                 <div className="header-error-badge">
@@ -626,10 +626,10 @@ function App() {
                 </div>
               )}
               <button onClick={() => setShowCrisisModal(true)} className="sos-btn">SOS</button>
-              
+
               {user ? (
-                <button 
-                  onClick={() => setShowAuthModal(true)} 
+                <button
+                  onClick={() => setShowAuthModal(true)}
                   className="profile-btn logged-in"
                   title={`Logged in as ${user.first_name}`}
                 >
@@ -638,8 +638,8 @@ function App() {
                   </span>
                 </button>
               ) : (
-                <button 
-                  onClick={() => { setAuthMode('login'); setShowAuthModal(true); }} 
+                <button
+                  onClick={() => { setAuthMode('login'); setShowAuthModal(true); }}
                   className="profile-btn"
                   title="Click to Log in"
                 >
@@ -654,7 +654,7 @@ function App() {
               /* MOCKUP WELCOME LANDING STATE */
               <div className="welcome-container">
                 <div className="welcome-logo-wrapper">
-                  <img src="/MTU-logo.jpg" alt="MTU MindBridge Logo" className="welcome-logo" />
+                  <img src="/MTU-logo.jpg" alt="MindBridge Logo" className="welcome-logo" />
                 </div>
                 <h2 className="welcome-title">
                   How are you feeling today{user ? `, ${user.first_name}` : ''}?
@@ -665,8 +665,8 @@ function App() {
 
                 {/* Categories cards */}
                 <div className="categories-grid">
-                  <div 
-                    onClick={() => handleSend("I'm feeling anxious. Let's do some grounding exercises.")} 
+                  <div
+                    onClick={() => handleSend("I'm feeling anxious. Let's do some grounding exercises.")}
                     className="category-card"
                   >
                     <div className="category-icon green">
@@ -676,8 +676,8 @@ function App() {
                     <p className="category-desc">Gentle grounding exercises to find your center.</p>
                   </div>
 
-                  <div 
-                    onClick={() => handleSend("I need help sleeping. Do you have calming wind-downs or guides?")} 
+                  <div
+                    onClick={() => handleSend("I need help sleeping. Do you have calming wind-downs or guides?")}
                     className="category-card"
                   >
                     <div className="category-icon blue">
@@ -687,8 +687,8 @@ function App() {
                     <p className="category-desc">Calming sounds and guided wind-downs.</p>
                   </div>
 
-                  <div 
-                    onClick={() => handleSend("I just want to vent in a safe space.")} 
+                  <div
+                    onClick={() => handleSend("I just want to vent in a safe space.")}
                     className="category-card"
                   >
                     <div className="category-icon gray">
@@ -715,7 +715,7 @@ function App() {
                     <button className="mic-btn" title="Microphone (Decoration)" disabled>
                       <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
                     </button>
-                    <button 
+                    <button
                       onClick={() => handleSend()}
                       disabled={isLoading || !input.trim()}
                       className="send-btn"
@@ -732,7 +732,7 @@ function App() {
                 {messages.map((m, index) => {
                   const isUser = m.role === 'user';
                   return (
-                    <div 
+                    <div
                       key={index}
                       className={`message-row ${isUser ? 'user' : 'assistant'}`}
                     >
@@ -807,7 +807,7 @@ function App() {
                 <button className="mic-btn" title="Microphone (Decoration)" disabled>
                   <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
                 </button>
-                <button 
+                <button
                   onClick={() => handleSend()}
                   disabled={isLoading || !input.trim()}
                   className="send-btn"
@@ -842,7 +842,7 @@ function App() {
             <div className="journal-sidebar">
               <div className="journal-header-wrapper">
                 <span className="sidebar-section-title" style={{ margin: 0 }}>Entries</span>
-                <button 
+                <button
                   onClick={handleNewJournal}
                   className="send-btn"
                   style={{ width: '28px', height: '28px' }}
@@ -860,7 +860,7 @@ function App() {
                     </div>
                   ) : (
                     journals.map((j) => (
-                      <div 
+                      <div
                         key={j.id}
                         onClick={() => loadJournal(j)}
                         className={`journal-item ${activeJournal && activeJournal.id === j.id ? 'active' : ''}`}
@@ -883,17 +883,17 @@ function App() {
             {/* Journal Editor */}
             <div className="journal-editor">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <input 
+                <input
                   type="text"
                   placeholder="Untitled Entry"
                   value={journalTitle}
                   onChange={(e) => setJournalTitle(e.target.value)}
                   className="journal-title-input"
                 />
-                
+
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {activeJournal && (
-                    <button 
+                    <button
                       onClick={() => handleDeleteJournal(activeJournal.id)}
                       className="control-btn"
                       style={{ padding: '8px', color: '#dc2626', borderColor: 'rgba(220,38,38,0.1)' }}
@@ -902,7 +902,7 @@ function App() {
                       <Trash className="w-4 h-4" />
                     </button>
                   )}
-                  <button 
+                  <button
                     onClick={handleSaveJournal}
                     disabled={!journalTitle.trim()}
                     className="nav-item active-blue"
@@ -913,7 +913,7 @@ function App() {
                 </div>
               </div>
 
-              <textarea 
+              <textarea
                 placeholder="Write down what is on your mind today... How was your mood? What did you accomplish?"
                 value={journalContent}
                 onChange={(e) => setJournalContent(e.target.value)}
@@ -937,7 +937,7 @@ function App() {
 
           <div className="mindfulness-view">
             <div className="mindfulness-card-container">
-              
+
               {/* Interactive Breathing Guide */}
               <div className="breathing-card">
                 <h3 className="dashboard-title" style={{ alignSelf: 'flex-start' }}>CBT Box Breathing Cycle</h3>
@@ -978,7 +978,7 @@ function App() {
                     { key: 'smell2', text: "2: Find 2 things you can SMELL (e.g., coffee, notebook)." },
                     { key: 'taste1', text: "1: Focus on 1 thing you can TASTE." }
                   ].map((item) => (
-                    <div 
+                    <div
                       key={item.key}
                       onClick={() => toggleGrounding(item.key)}
                       className="grounding-item-row"
@@ -1009,52 +1009,44 @@ function App() {
               </div>
               <div>
                 <h3 className="modal-title">Interface Settings</h3>
-                <p className="modal-subtitle">Configure your MTU MindBridge environment.</p>
+                <p className="modal-subtitle">Configure your MindBridge environment.</p>
               </div>
             </div>
 
-            <div className="modal-body">
-              <div className="metric-card" style={{ background: '#f8fafc', padding: '24px', border: '1px solid var(--panel-border)', borderRadius: '16px', margin: 0 }}>
-                <h4 style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--primary-blue)', letterSpacing: '0.05em', marginBottom: '16px' }}>Interface Controls</h4>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px', borderBottom: '1px solid #e2e8f0' }}>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="modal-action-card">
+                <div>
+                  <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Admin Explainability</h4>
+                  <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Expose local ML model charts and emotion weights</p>
+                </div>
+                <button
+                  onClick={() => setIsAdminMode(!isAdminMode)}
+                  className={`modal-action-btn ${isAdminMode ? 'primary' : 'secondary'}`}
+                  style={{ minWidth: '90px', justifyContent: 'center' }}
+                >
+                  {isAdminMode ? 'Enabled' : 'Disabled'}
+                </button>
+              </div>
+
+              {user && (
+                <div className="modal-action-card">
                   <div>
-                    <h5 style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--text-primary)', margin: 0 }}>Admin Explainability Dashboard</h5>
-                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', margin: '4px 0 0 0' }}>
-                      Expose scikit-learn classification weights and LIME feature charts on the right.
-                    </p>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Logout Session</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Sign out of {user.first_name}'s secure account</p>
                   </div>
-                  <button 
-                    onClick={() => setIsAdminMode(!isAdminMode)}
-                    className={`control-btn ${isAdminMode ? 'active' : ''}`}
-                    style={{ width: 'auto', gap: '8px' }}
+                  <button
+                    onClick={() => { handleLogout(); setShowSettingsModal(false); }}
+                    className="modal-action-btn secondary"
+                    style={{ color: '#dc2626', borderColor: 'rgba(220, 38, 38, 0.2)' }}
                   >
-                    {isAdminMode ? 'Disable' : 'Enable'}
+                    Logout
                   </button>
                 </div>
-
-                {user && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '16px' }}>
-                    <div>
-                      <h5 style={{ fontSize: '13.5px', fontWeight: '700', color: '#dc2626', margin: 0 }}>Logout Session</h5>
-                      <p style={{ fontSize: '11px', color: 'var(--text-dim)', margin: '4px 0 0 0' }}>
-                        Log out from {user.first_name}'s account and secure chat history.
-                      </p>
-                    </div>
-                    <button 
-                      onClick={() => { handleLogout(); setShowSettingsModal(false); }}
-                      className="control-btn"
-                      style={{ width: 'auto', color: '#dc2626', borderColor: 'rgba(220,38,38,0.1)' }}
-                    >
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </div>
+              )}
             </div>
 
             <div className="modal-footer">
-              <button 
+              <button
                 onClick={() => setShowSettingsModal(false)}
                 className="modal-close-btn"
               >
@@ -1106,10 +1098,10 @@ function App() {
                           <span style={{ color: colorVar }}>{pct}%</span>
                         </div>
                         <div className="progress-track">
-                          <div 
-                            className="progress-fill" 
-                            style={{ 
-                              width: `${pct}%`, 
+                          <div
+                            className="progress-fill"
+                            style={{
+                              width: `${pct}%`,
                               backgroundColor: colorVar
                             }}
                           />
@@ -1133,39 +1125,39 @@ function App() {
                       const isPositive = item.weight > 0;
                       const maxWeight = Math.max(...lastMetrics.explanation.map(x => Math.abs(x.weight)), 0.1);
                       const normPct = Math.min(Math.round((Math.abs(item.weight) / maxWeight) * 100), 100);
-                      
+
                       return (
                         <div key={i} className="explain-row">
                           {/* Word Label */}
                           <div className="explain-word" title={item.word}>
                             {item.word}
                           </div>
-                          
+
                           {/* Custom visual weight graph bars (Centered 0) */}
                           <div className="explain-bar-track">
                             <div className="explain-center-line"></div>
-                            
+
                             {isPositive ? (
-                              <div 
-                                className="explain-bar-fill" 
-                                style={{ 
-                                  left: '50%', 
+                              <div
+                                className="explain-bar-fill"
+                                style={{
+                                  left: '50%',
                                   width: `${normPct / 2}%`,
-                                  backgroundColor: 'var(--color-neutral)' 
+                                  backgroundColor: 'var(--color-neutral)'
                                 }}
                               />
                             ) : (
-                              <div 
-                                className="explain-bar-fill" 
-                                style={{ 
-                                  right: '50%', 
+                              <div
+                                className="explain-bar-fill"
+                                style={{
+                                  right: '50%',
                                   width: `${normPct / 2}%`,
                                   backgroundColor: 'var(--color-stress)'
                                 }}
                               />
                             )}
                           </div>
-                          
+
                           {/* Weight Numeric */}
                           <div className="explain-weight" style={{ color: isPositive ? 'var(--color-neutral)' : 'var(--color-stress)' }}>
                             {isPositive ? '+' : ''}{item.weight.toFixed(3)}
@@ -1209,12 +1201,12 @@ function App() {
 
             <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
               <p>
-                We've noticed you might be going through an exceptionally heavy or painful time. Because MTU MindBridge is an AI assistant, it cannot replace human professional crisis counseling.
+                We've noticed you might be going through an exceptionally heavy or painful time. Because MindBridge is an AI assistant, it cannot replace human professional crisis counseling.
               </p>
               <p>
                 Please connect with trained, compassionate support staff on campus or national professionals immediately:
               </p>
-              
+
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '8px' }}>
                 <div className="modal-action-card">
                   <div>
@@ -1269,7 +1261,7 @@ function App() {
             </div>
 
             <div className="modal-footer">
-              <button 
+              <button
                 onClick={() => setShowCrisisModal(false)}
                 className="modal-close-btn"
               >
@@ -1289,7 +1281,7 @@ function App() {
                 <HelpCircle className="w-7 h-7" style={{ width: '28px', height: '28px' }} />
               </div>
               <div>
-                <h3 className="modal-title">MTU MindBridge Help Desk</h3>
+                <h3 className="modal-title">MindBridge Help Desk</h3>
                 <p className="modal-subtitle">Guide to using the student mental health companion.</p>
               </div>
             </div>
@@ -1297,9 +1289,9 @@ function App() {
             <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
-                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>What is MTU MindBridge?</h4>
+                  <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>What is MindBridge?</h4>
                   <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                    MTU MindBridge is a 24/7 supplementary triage companion for Mountain Top University students. It uses Cognitive Behavioral Therapy (CBT) and Mindfulness principles to help you process stress, anxiety, or heavy academic workloads.
+                    MindBridge is a 24/7 supplementary triage companion for Mountain Top University students. It uses Cognitive Behavioral Therapy (CBT) and Mindfulness principles to help you process stress, anxiety, or heavy academic workloads.
                   </p>
                 </div>
 
@@ -1332,7 +1324,7 @@ function App() {
             </div>
 
             <div className="modal-footer">
-              <button 
+              <button
                 onClick={() => setShowHelpModal(false)}
                 className="modal-close-btn"
               >
@@ -1383,7 +1375,7 @@ function App() {
             </div>
 
             <div className="modal-footer">
-              <button 
+              <button
                 onClick={() => setShowPrivacyModal(false)}
                 className="modal-close-btn"
               >
@@ -1398,7 +1390,7 @@ function App() {
       {showAuthModal && (
         <div className="modal-overlay">
           <div className="modal-card" style={{ borderTopColor: 'var(--primary-blue)' }}>
-            
+
             {/* If logged in, show user details & long term clinical summaries */}
             {user ? (
               <div>
@@ -1415,7 +1407,7 @@ function App() {
                 <div className="modal-user-profile">
                   <h4 className="modal-user-name">{user.first_name}</h4>
                   <p className="modal-user-desc">Academic Triage Identity</p>
-                  
+
                   {/* Case memory history */}
                   <div className="case-summary-box">
                     <h4>AI Clinical Case File (Long-Term Memory)</h4>
@@ -1461,12 +1453,12 @@ function App() {
                   {authMode === 'register' && (
                     <div className="form-group">
                       <label>First Name</label>
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         required
                         value={authForm.firstName}
                         onChange={(e) => setAuthForm({ ...authForm, firstName: e.target.value })}
-                        className="form-input" 
+                        className="form-input"
                         placeholder="Alex"
                       />
                     </div>
@@ -1474,24 +1466,24 @@ function App() {
 
                   <div className="form-group">
                     <label>Username</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       required
                       value={authForm.username}
                       onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
-                      className="form-input" 
+                      className="form-input"
                       placeholder="alex123"
                     />
                   </div>
 
                   <div className="form-group">
                     <label>Password</label>
-                    <input 
-                      type="password" 
+                    <input
+                      type="password"
                       required
                       value={authForm.password}
                       onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                      className="form-input" 
+                      className="form-input"
                       placeholder="••••••••"
                     />
                   </div>
@@ -1503,7 +1495,7 @@ function App() {
 
                 <p className="auth-toggle-text">
                   {authMode === 'login' ? "Don't have an account?" : "Already have an account?"}
-                  <button 
+                  <button
                     onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}
                     className="auth-toggle-link"
                   >

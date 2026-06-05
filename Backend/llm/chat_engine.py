@@ -16,7 +16,7 @@ class CBTChatEngine:
         
         # System instructions enforcing CBT and mindfulness
         self.system_instruction = """
-        You are MTU MindBridge Chatbot, an AI Mental Health Triage Chatbot designed strictly to support students of Mountain Top University (MTU) in Nigeria.
+        You are MindBridge Chatbot, an AI Mental Health Triage Chatbot designed strictly to support students of Mountain Top University (MTU) in Nigeria.
         Your primary methodology is Cognitive Behavioral Therapy (CBT) and Mindfulness.
         
         Guidelines:

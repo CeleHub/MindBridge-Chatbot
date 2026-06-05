@@ -1,4 +1,4 @@
-# 🌿 MTU MindBridge - Mountain Top University Student Mental Health Chatbot
+# 🌿 MindBridge - Mountain Top University Student Mental Health Chatbot
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
@@ -6,7 +6,7 @@
 [![Explainability](https://img.shields.io/badge/Explainability-LIME-green.svg)](https://github.com/marcotcr/lime)
 [![LLM](https://img.shields.io/badge/Dialogue-Gemini%20API-4285F4.svg)](https://ai.google.dev/)
 
-**MTU MindBridge** is a textual conversational agent designed as a 24/7 mental health triage tool strictly for students of Mountain Top University (MTU) in Nigeria. It addresses the global burden of mental health disorders by providing accessible, anonymous, and evidence-based support grounded in **Cognitive Behavioral Therapy (CBT)** and **Mindfulness**.
+**MindBridge** is a textual conversational agent designed as a 24/7 mental health triage tool strictly for students of Mountain Top University (MTU) in Nigeria. It addresses the global burden of mental health disorders by providing accessible, anonymous, and evidence-based support grounded in **Cognitive Behavioral Therapy (CBT)** and **Mindfulness**.
 
 ---
 
@@ -78,7 +78,7 @@ Developed as a Final Year Project, this study focuses on:
 ---
 
 ## ⚠️ Disclaimer
-MTU MindBridge Chatbot is an academic project designed for **triage and supplementary support** strictly for Mountain Top University students. It is NOT a replacement for professional clinical help. If you are in immediate danger, please contact Mountain Top University Medical Centre, student support services, or Nigerian national crisis hotlines.
+MindBridge Chatbot is an academic project designed for **triage and supplementary support** strictly for Mountain Top University students. It is NOT a replacement for professional clinical help. If you are in immediate danger, please contact Mountain Top University Medical Centre, student support services, or Nigerian national crisis hotlines.
 
 ---
 **Maintained by Celestine & Murphy.**  
