@@ -1,4 +1,5 @@
 import os
+import json
 import google.generativeai as genai
 from groq import Groq
 from dotenv import load_dotenv
@@ -14,10 +15,14 @@ class CBTChatEngine:
         # Initialize Gemini
         genai.configure(api_key=gemini_key)
         
-        # System instructions enforcing CBT and mindfulness
+        # System instructions enforcing CBT, emotion categorization, and trigger weights
         self.system_instruction = """
         You are MindBridge Chatbot, an AI Mental Health Triage Chatbot designed strictly to support students of Mountain Top University (MTU) in Nigeria.
         Your primary methodology is Cognitive Behavioral Therapy (CBT) and Mindfulness.
+        
+        You perform two tasks for every user message:
+        1. Emotion Classification: Analyze the user's message and predict their primary emotional state out of: 'Anxiety', 'Depression', 'Stress', 'Neutral'.
+        2. CBT Response: Formulate an empathetic, conversational reply according to CBT and mindfulness principles.
         
         Guidelines:
         1. Empathy First: Always validate the user's feelings before offering solutions.
@@ -25,12 +30,32 @@ class CBTChatEngine:
         3. MTU Context: If they refer to coursework, hostel life, Prayer City, or student affairs, keep in mind they are students at Mountain Top University.
         4. Triage: If a user expresses severe distress, remind them of official MTU student support services (MTU Support Desk: +234 805 345 7707, ODeL Center: +234 810 367 5081, support@mtu.edu.ng) or Nigerian national crisis numbers like MANI (0809 111 6264) or SURPIN (0800 078 7746).
         
-        Keep your responses concise, supportive, and conversational.
+        Response Format:
+        You must return a JSON object with the following structure:
+        {
+          "emotion": "Anxiety" | "Depression" | "Stress" | "Neutral",
+          "probabilities": {
+            "Anxiety": float,
+            "Depression": float,
+            "Stress": float,
+            "Neutral": float
+          },
+          "explanation": [
+            {
+              "word": string, // A key word from the user's input message that strongly contributed to this emotion classification
+              "weight": float // A float score between -1.0 and 1.0 showing feature importance (positive for supporting the emotion, negative for countering it)
+            }
+          ],
+          "response": string // Your empathetic, conversational CBT reply
+        }
+        
+        Note: The sum of probabilities for the four emotions must be close to 1.0. Include up to 6 key words in the explanation list.
         """
         
         self.gemini_model = genai.GenerativeModel(
             model_name="gemini-2.5-flash",
-            system_instruction=self.system_instruction
+            system_instruction=self.system_instruction,
+            generation_config={"response_mime_type": "application/json"}
         )
         self.chat_session = self.gemini_model.start_chat(history=[])
         
@@ -42,39 +67,81 @@ class CBTChatEngine:
         # Initialize Manual Engine
         self.manual_engine = ManualEngine()
         
-    def get_response(self, user_message, predicted_emotion):
+    def get_response_json(self, prompt, user_message):
         """
-        Generates a response using 3-tier fallback:
-        Tier 1: Gemini (Advanced)
-        Tier 2: Groq/Llama 3 (Fast backup)
-        Tier 3: Manual Engine (Local rule-based)
-        returns (response_text, engine_name)
+        Queries the LLM requesting structured JSON output (emotion, probabilities, explanation, response).
+        If the primary LLM fails, falls back to Groq/Llama 3 or Manual offline logic.
+        returns a dictionary with keys: response, engine, emotion, probabilities, explanation
         """
-        
-        prompt = f"[SYSTEM: The ML model classified the user's current emotion as: {predicted_emotion}]\n\nUser: {user_message}"
-        
-        # --- TIER 1: SEMINI ---
+        # --- TIER 1: GEMINI ---
         try:
             response = self.chat_session.send_message(prompt)
-            return response.text, "Gemini (Primary AI)"
+            data = json.loads(response.text.strip())
+            if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
+                return {
+                    "response": data["response"],
+                    "engine": "Gemini (Primary AI)",
+                    "emotion": data["emotion"],
+                    "probabilities": data["probabilities"],
+                    "explanation": data["explanation"]
+                }
         except Exception as e:
-            error_msg = str(e)
-            print(f"Gemini Level 1 Error: {error_msg}")
+            print(f"Gemini Level 1 Error: {e}")
             
-            # --- TIER 2: GROQ (Llama 3) ---
-            if self.groq_client:
-                try:
-                    chat_completion = self.groq_client.chat.completions.create(
-                        messages=[
-                            {"role": "system", "content": self.system_instruction},
-                            {"role": "user", "content": prompt}
-                        ],
-                        model="llama-3.3-70b-versatile",
-                    )
-                    return chat_completion.choices[0].message.content, "Groq (Backup AI)"
-                except Exception as e2:
-                    print(f"Groq Level 2 Error: {e2}")
+        # --- TIER 2: GROQ (Llama 3 JSON mode) ---
+        if self.groq_client:
+            try:
+                chat_completion = self.groq_client.chat.completions.create(
+                    messages=[
+                        {"role": "system", "content": self.system_instruction},
+                        {"role": "user", "content": prompt}
+                    ],
+                    model="llama-3.3-70b-versatile",
+                    response_format={"type": "json_object"}
+                )
+                res_text = chat_completion.choices[0].message.content
+                data = json.loads(res_text.strip())
+                if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
+                    return {
+                        "response": data["response"],
+                        "engine": "Groq (Backup AI)",
+                        "emotion": data["emotion"],
+                        "probabilities": data["probabilities"],
+                        "explanation": data["explanation"]
+                    }
+            except Exception as e2:
+                print(f"Groq Level 2 Error: {e2}")
+                
+        # --- TIER 3: LOCAL OFFLINE RULES FALLBACK ---
+        emotion = "Neutral"
+        msg_lower = user_message.lower()
+        if any(w in msg_lower for w in ["anxious", "worry", "stress", "exam", "deadline", "scared", "nervous"]):
+            emotion = "Anxiety"
+        elif any(w in msg_lower for w in ["depressed", "sad", "unhappy", "miserable", "cry", "hopeless"]):
+            emotion = "Depression"
+        elif any(w in msg_lower for w in ["stress", "overwhelm", "pressure", "tired", "heavy"]):
+            emotion = "Stress"
             
-            # --- TIER 3: MANUAL ENGINE (Local Rule-Based) ---
-            fallback_text = self.manual_engine.get_fallback_response(user_message, predicted_emotion)
-            return fallback_text, "Manual Engine (Local Offline AI)"
+        probabilities = {
+            "Anxiety": 0.7 if emotion == "Anxiety" else 0.1,
+            "Depression": 0.7 if emotion == "Depression" else 0.1,
+            "Stress": 0.7 if emotion == "Stress" else 0.1,
+            "Neutral": 0.7 if emotion == "Neutral" else 0.1
+        }
+        total = sum(probabilities.values())
+        probabilities = {k: v / total for k, v in probabilities.items()}
+        
+        words = [w.strip(".,!?") for w in user_message.split() if len(w.strip(".,!?")) > 3]
+        explanation = [{"word": w[:15], "weight": 0.45} for w in words][:4]
+        if not explanation:
+            explanation = [{"word": "message", "weight": 0.1}]
+            
+        fallback_text = self.manual_engine.get_fallback_response(user_message, emotion)
+        
+        return {
+            "response": fallback_text,
+            "engine": "Manual Engine (Local Offline AI)",
+            "emotion": emotion,
+            "probabilities": probabilities,
+            "explanation": explanation
+        }

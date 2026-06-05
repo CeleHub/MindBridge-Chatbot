@@ -6,7 +6,6 @@ import os
 import google.generativeai as genai
 from dotenv import load_dotenv
 
-from ml.predictor import EmotionPredictor
 from llm.chat_engine import CBTChatEngine
 import database as db
 
@@ -25,7 +24,6 @@ app.add_middleware(
 
 # Initialize models
 try:
-    predictor = EmotionPredictor()
     chat_engine = CBTChatEngine()
 except Exception as e:
     print(f"Error loading models: {e}")
@@ -164,11 +162,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         raise HTTPException(status_code=400, detail="Message cannot be empty")
         
     try:
-        # A. Fetch predicted state & explainability metrics
-        emotion, probabilities = predictor.predict(request.message)
-        explanation = predictor.explain_json(request.message)
-        
-        # B. Retrieve user profile case history if logged in
+        # A. Retrieve user profile case history if logged in
         prompt = ""
         if request.user_id:
             summary = db.get_case_summary(request.user_id)
@@ -176,12 +170,18 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
                 # Prepend clinical history context
                 prompt += f"[USER CASE HISTORY SUMMARY:\n{summary}]\n\n"
         
-        prompt += f"[SYSTEM: The ML model classified the user's current emotion as: {emotion}]\n\nUser: {request.message}"
+        prompt += f"User message: {request.message}"
         
-        # C. Generate LLM Response
-        response_text, engine_name = chat_engine.get_response(prompt, emotion)
+        # B. Generate LLM Response using unified structured JSON engine
+        result = chat_engine.get_response_json(prompt, request.message)
         
-        # D. Save to DB logs if session is active
+        response_text = result["response"]
+        engine_name = result["engine"]
+        emotion = result["emotion"]
+        probabilities = result["probabilities"]
+        explanation = result["explanation"]
+        
+        # C. Save to DB logs if session is active
         conv_id = request.conversation_id
         if request.user_id:
             # If no conversation exists, create one dynamically
