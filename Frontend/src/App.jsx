@@ -581,22 +581,22 @@ function App() {
 
         {/* Sidebar Footer */}
         <div className="sidebar-footer">
-          <button onClick={() => setShowCrisisModal(true)} className="nav-item nav-item-footer" style={{ color: '#e11d48', fontWeight: '700' }}>
-            <ShieldAlert className="w-4 h-4" /> Urgent Help (SOS)
+          <button onClick={() => setShowCrisisModal(true)} className="sidebar-sos-btn">
+            <ShieldAlert className="w-4 h-4" style={{ width: '15px', height: '15px' }} /> Urgent Help (SOS)
           </button>
           
-          <div className="sidebar-extra-links" style={{ display: 'flex', flexDirection: 'column', gap: '2px', borderTop: '1px solid rgba(0, 0, 0, 0.05)', paddingTop: '12px', marginBottom: '8px' }}>
-            <button className="nav-item nav-item-footer" style={{ padding: '8px 12px' }} onClick={() => alert("MindBridge Help Resources: Contact support or speak to university triage staff.")}>
-              <HelpCircle className="w-4 h-4" /> Help
+          <div className="sidebar-footer-links">
+            <button className="nav-item nav-item-footer" onClick={() => alert("MindBridge Help Resources: Contact support or speak to university triage staff.")}>
+              <HelpCircle className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Help
             </button>
-            <button className="nav-item nav-item-footer" style={{ padding: '8px 12px' }} onClick={() => alert("Privacy Information: All conversation history is encrypted and stored locally in SQLite.")}>
-              <Lock className="w-4 h-4" /> Privacy
+            <button className="nav-item nav-item-footer" onClick={() => alert("Privacy Information: All conversation history is encrypted and stored locally in SQLite.")}>
+              <Lock className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Privacy
             </button>
           </div>
           
-          <div className="sidebar-footer-text" style={{ padding: '0 12px', color: 'var(--text-dim)' }}>
-            MindBridge AI Companion. A university final study tool. For triage support.
-          </div>
+          <p className="sidebar-footer-text">
+            MindBridge AI Companion · University triage support tool.
+          </p>
         </div>
       </aside>
 
