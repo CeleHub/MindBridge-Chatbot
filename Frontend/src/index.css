@@ -867,6 +867,23 @@ h1, h2, h3, h4 {
   background-color: #f1f5f9;
 }
 
+.mic-btn.listening {
+  color: #e11d48 !important;
+  background-color: rgba(225, 29, 72, 0.1) !important;
+  box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.25) !important;
+  animation: pulse-red 1.5s infinite;
+}
+
+.mic-btn.listening:hover {
+  background-color: rgba(225, 29, 72, 0.15) !important;
+}
+
+@keyframes pulse-red {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
 .send-btn {
   padding: 8px;
   width: 36px;

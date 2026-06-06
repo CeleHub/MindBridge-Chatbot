@@ -28,7 +28,9 @@ import {
   HelpCircle,
   Lock,
   Search,
+  Square,
   SquarePen,
+  Volume2,
   X
 } from 'lucide-react';
 
@@ -310,7 +312,63 @@ function App() {
   const [activeStreamingText, setActiveStreamingText] = useState('');
   const [isTypingResponse, setIsTypingResponse] = useState(false);
   const [copiedMessageIndex, setCopiedMessageIndex] = useState(null);
+  const [isListening, setIsListening] = useState(false);
+  const [speakingMessageIndex, setSpeakingMessageIndex] = useState(null);
   const typewriterIntervalRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const speechBaseTextRef = useRef('');
+
+  // Initialize SpeechRecognition Web API
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const rec = new SpeechRecognition();
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.lang = 'en-US';
+
+      rec.onstart = () => {
+        setIsListening(true);
+      };
+
+      rec.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        const base = speechBaseTextRef.current || '';
+        setInput(base + (base && transcript ? ' ' : '') + transcript);
+      };
+
+      rec.onerror = (event) => {
+        console.error('Speech recognition error', event.error);
+        setIsListening(false);
+      };
+
+      rec.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = rec;
+    }
+  }, []);
+
+  const toggleListening = () => {
+    if (!recognitionRef.current) {
+      alert("Speech recognition is not supported in this browser. Please use Chrome or Safari.");
+      return;
+    }
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      speechBaseTextRef.current = input;
+      try {
+        recognitionRef.current.start();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
 
   const stopTypewriter = () => {
     if (typewriterIntervalRef.current) {
@@ -319,6 +377,10 @@ function App() {
     }
     setIsTypingResponse(false);
     setActiveStreamingText('');
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingMessageIndex(null);
   };
 
   const handleCopyText = (text, index) => {
@@ -327,6 +389,44 @@ function App() {
     setTimeout(() => {
       setCopiedMessageIndex(null);
     }, 2000);
+  };
+
+  const handleToggleSpeak = (text, index) => {
+    if ('speechSynthesis' in window) {
+      if (speakingMessageIndex === index) {
+        window.speechSynthesis.cancel();
+        setSpeakingMessageIndex(null);
+      } else {
+        window.speechSynthesis.cancel();
+        
+        // Strip markdown characters before reading aloud
+        const cleanText = text
+          .replace(/\*\*/g, '')
+          .replace(/\*/g, '')
+          .replace(/- /g, '');
+
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'en-US';
+        
+        const voices = window.speechSynthesis.getVoices();
+        const defaultVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Female'));
+        if (defaultVoice) {
+          utterance.voice = defaultVoice;
+        }
+
+        utterance.onend = () => {
+          setSpeakingMessageIndex(null);
+        };
+        utterance.onerror = () => {
+          setSpeakingMessageIndex(null);
+        };
+
+        setSpeakingMessageIndex(index);
+        window.speechSynthesis.speak(utterance);
+      }
+    } else {
+      alert("Text-to-speech is not supported in this browser.");
+    }
   };
 
   const startTypewriterAnimation = (fullText, assistantMsg, data = null, activeGuestId = null) => {
@@ -365,11 +465,14 @@ function App() {
     }, 15);
   };
 
-  // Cleanup typewriter interval on unmount
+  // Cleanup typewriter & SpeechSynthesis on unmount
   useEffect(() => {
     return () => {
       if (typewriterIntervalRef.current) {
         clearInterval(typewriterIntervalRef.current);
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -1089,7 +1192,12 @@ function App() {
                       disabled={isLoading || isTypingResponse}
                       className="chat-textarea"
                     />
-                    <button className="mic-btn" title="Microphone (Decoration)" disabled>
+                    <button
+                      onClick={toggleListening}
+                      className={`mic-btn ${isListening ? 'listening' : ''}`}
+                      title={isListening ? "Listening..." : "Dictate (Voice-to-Text)"}
+                      disabled={isLoading || isTypingResponse}
+                    >
                       <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
                     </button>
                     <button
@@ -1122,7 +1230,7 @@ function App() {
                           )}
                         </div>
 
-                        {/* Action Row containing metadata and copy button */}
+                        {/* Action Row containing metadata, copy, and read aloud buttons */}
                         <div className="message-meta-row">
                           {!isUser && m.engine && (
                             <div className="message-meta" style={{ margin: 0 }}>
@@ -1146,6 +1254,27 @@ function App() {
                               </>
                             )}
                           </button>
+
+                          {/* Read Aloud button (only for bot responses) */}
+                          {!isUser && (
+                            <button
+                              onClick={() => handleToggleSpeak(m.content, index)}
+                              className="message-meta-btn"
+                              title={speakingMessageIndex === index ? "Stop reading" : "Read aloud"}
+                            >
+                              {speakingMessageIndex === index ? (
+                                <>
+                                  <Square className="w-3 h-3 text-rose-600" style={{ width: '12px', height: '12px' }} />
+                                  <span style={{ color: '#be123c', fontWeight: '600' }}>Stop</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} />
+                                  <span>Read Aloud</span>
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1197,7 +1326,12 @@ function App() {
                   disabled={isLoading || isTypingResponse}
                   className="chat-textarea"
                 />
-                <button className="mic-btn" title="Microphone (Decoration)" disabled>
+                <button
+                  onClick={toggleListening}
+                  className={`mic-btn ${isListening ? 'listening' : ''}`}
+                  title={isListening ? "Listening..." : "Dictate (Voice-to-Text)"}
+                  disabled={isLoading || isTypingResponse}
+                >
                   <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
                 </button>
                 <button
