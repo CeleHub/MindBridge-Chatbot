@@ -27,10 +27,38 @@ import {
   HelpCircle,
   Lock,
   Search,
+  SquarePen,
   X
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
+
+const FAQ_ITEMS = [
+  {
+    question: "Who can use MTU MindBridge?",
+    answer: "MindBridge is designed specifically for students of Mountain Top University (MTU) to help manage stress, anxiety, or heavy academic workloads."
+  },
+  {
+    question: "Is my data private and confidential?",
+    answer: "Yes, confidentiality is our top priority. For guest users, conversations are stored only in your local browser storage. For registered users, data is securely saved. Your private journals and chat logs are never shared with university administration or third parties."
+  },
+  {
+    question: "Can MindBridge replace a professional therapist?",
+    answer: "No, MindBridge is an AI-based supplementary triage companion utilizing Cognitive Behavioral Therapy (CBT) principles. It is not a replacement for clinical therapy, medical diagnosis, or professional counselor interactions. If you require professional counseling, please contact the campus medical centre."
+  },
+  {
+    question: "What should I do in a mental health crisis?",
+    answer: "If you are in immediate danger of self-harm or need urgent support, please click the 'Urgent Help (SOS)' button at the bottom of the sidebar to access direct hotlines for the MTU Medical Centre and national Nigerian crisis lines like MANI and SURPIN."
+  },
+  {
+    question: "How do recent chat titles get generated?",
+    answer: "MindBridge uses the advanced Gemini AI model to automatically generate a concise, meaningful 2-to-4 word title based on the context of your initial message, matching the style of modern chat systems."
+  },
+  {
+    question: "How does the emotion analysis work?",
+    answer: "Each message you send is evaluated to infer emotional categories (e.g., anxiety, sadness, stress, or positive states). These metrics help map patterns in your triage companion and customize response themes."
+  }
+];
 
 function InteractiveBackground() {
   const canvasRef = useRef(null);
@@ -266,6 +294,8 @@ function App() {
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showFaqModal, setShowFaqModal] = useState(false);
+  const [expandedFaqIndex, setExpandedFaqIndex] = useState(null);
 
   // Journal states
   const [journals, setJournals] = useState([]);
@@ -703,10 +733,9 @@ function App() {
           {/* Action Button */}
           <button
             onClick={startNewChat}
-            className="nav-item active-blue"
-            style={{ justifyContent: 'center', fontWeight: '700' }}
+            className="new-chat-btn"
           >
-            <Plus className="w-4 h-4" /> New Chat
+            <SquarePen className="w-4 h-4" /> New chat
           </button>
 
           {/* Search bar */}
@@ -812,6 +841,9 @@ function App() {
           <div className="sidebar-footer-links">
             <button className="nav-item nav-item-footer" onClick={() => setShowHelpModal(true)}>
               <HelpCircle className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Help
+            </button>
+            <button className="nav-item nav-item-footer" onClick={() => setShowFaqModal(true)}>
+              <Info className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> FAQs
             </button>
             <button className="nav-item nav-item-footer" onClick={() => setShowPrivacyModal(true)}>
               <Lock className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Privacy
@@ -1449,6 +1481,57 @@ function App() {
                 className="modal-close-btn"
               >
                 Close Help Desk
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Frequently Asked Questions (FAQs) */}
+      {showFaqModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <div className="modal-header">
+              <div className="modal-icon-wrapper" style={{ backgroundColor: 'var(--primary-blue-glow)', color: 'var(--primary-blue)', border: '1px solid var(--panel-border)' }}>
+                <Info className="w-7 h-7" style={{ width: '28px', height: '28px' }} />
+              </div>
+              <div>
+                <h3 className="modal-title">Frequently Asked Questions</h3>
+                <p className="modal-subtitle">Quick answers to common questions about MindBridge.</p>
+              </div>
+            </div>
+
+            <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+              <div className="faq-list">
+                {FAQ_ITEMS.map((faq, index) => {
+                  const isExpanded = expandedFaqIndex === index;
+                  return (
+                    <div key={index} className={`faq-item ${isExpanded ? 'expanded' : ''}`}>
+                      <button
+                        className="faq-trigger"
+                        onClick={() => setExpandedFaqIndex(isExpanded ? null : index)}
+                      >
+                        <span>{faq.question}</span>
+                        <ChevronRight className="faq-icon-arrow w-4 h-4" />
+                      </button>
+                      <div className="faq-content">
+                        <p>{faq.answer}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button
+                onClick={() => {
+                  setShowFaqModal(false);
+                  setExpandedFaqIndex(null);
+                }}
+                className="modal-close-btn"
+              >
+                Close FAQs
               </button>
             </div>
           </div>
