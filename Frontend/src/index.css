@@ -100,7 +100,7 @@ h1, h2, h3, h4 {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 28px 20px;
+  padding: 36px 24px 28px;
   flex-shrink: 0;
   box-sizing: border-box;
   z-index: 10;
@@ -121,18 +121,32 @@ h1, h2, h3, h4 {
   opacity: 0.8;
 }
 
+.sidebar-top-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
 .sidebar-header {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 28px;
-  padding: 14px 12px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 12px rgba(45, 85, 110, 0.06);
-  border: 1px solid rgba(45, 85, 110, 0.05);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 4px 15px rgba(45, 85, 110, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar-header:hover {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(45, 85, 110, 0.16);
+  box-shadow: 0 10px 25px rgba(45, 85, 110, 0.08);
+  transform: translateY(-2px);
 }
 
 .sidebar-logo {
@@ -143,23 +157,30 @@ h1, h2, h3, h4 {
   padding: 2px;
   background: linear-gradient(135deg, rgba(45, 85, 110, 0.08), rgba(16, 185, 129, 0.08));
   box-shadow: 0 2px 8px rgba(45, 85, 110, 0.1);
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.sidebar-header:hover .sidebar-logo {
+  transform: rotate(8deg) scale(1.05);
 }
 
 .logo-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-size: 22px;
-  font-weight: 700;
-  color: var(--primary-blue);
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary-blue) 0%, #1e4a6e 60%, #10b981 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.03em;
   line-height: 1.15;
 }
 
 .logo-subtitle {
-  font-size: 10.5px;
+  font-size: 9.5px;
   color: var(--text-dim);
-  font-weight: 600;
+  font-weight: 700;
   margin-top: 3px;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -168,7 +189,6 @@ h1, h2, h3, h4 {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 28px;
 }
 
 .nav-item {
@@ -570,17 +590,16 @@ h1, h2, h3, h4 {
 }
 
 .chat-list {
-  max-w: 680px;
+  max-width: 720px;
   width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 28px;
 }
 
 .message-row {
   display: flex;
-  gap: 14px;
   width: 100%;
   animation: slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -593,71 +612,93 @@ h1, h2, h3, h4 {
   justify-content: flex-start;
 }
 
-.message-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.message-avatar.user {
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: var(--text-secondary);
-}
-
-.message-avatar.assistant {
-  background-color: var(--primary-blue-glow);
-  border: 1px solid rgba(45, 85, 110, 0.15);
-  color: var(--primary-blue);
-}
-
-.message-bubble-wrapper {
-  max-w: 75%;
+.message-row.user .message-bubble-wrapper {
+  max-width: 70%;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+}
+
+.message-row.assistant .message-bubble-wrapper {
+  max-width: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .message-bubble {
-  padding: 14px 18px;
-  border-radius: 16px;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.62;
   word-break: break-word;
 }
 
 .message-bubble.user {
-  background-color: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  padding: 10px 18px;
+  border-radius: 20px;
+  background-color: #ededf0;
   color: var(--text-primary);
-  border-top-right-radius: 2px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+  border: none;
+  box-shadow: none;
 }
 
 .message-bubble.assistant {
-  background-color: #ffffff;
-  border: 1px solid var(--panel-border);
+  padding: 8px 0;
+  background-color: transparent;
   color: var(--text-primary);
-  border-top-left-radius: 2px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+  border: none;
+  box-shadow: none;
 }
 
 .message-meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
-  font-size: 10px;
+  margin-top: 8px;
+  font-size: 11px;
   color: var(--text-dim);
   font-weight: 500;
-  padding: 0 4px;
 }
 
 .message-meta strong {
   color: var(--text-secondary);
+}
+
+/* Typing indicator dots */
+.typing-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding-left: 4px;
+}
+
+.typing-dots span {
+  width: 7px;
+  height: 7px;
+  background-color: var(--text-dim);
+  border-radius: 50%;
+  display: inline-block;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.typing-dots span:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.typing-dots span:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% { 
+    transform: scale(0.6);
+    opacity: 0.4;
+  } 
+  40% { 
+    transform: scale(1.2);
+    opacity: 1;
+  }
 }
 
 /* Chat Input Bar (Decoupled Pill Design) */
@@ -670,22 +711,22 @@ h1, h2, h3, h4 {
 }
 
 .input-container {
-  max-width: 600px;
+  max-width: 720px;
   width: 100%;
   margin: 0 auto;
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 28px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 26px;
   padding: 8px 12px 8px 20px;
   display: flex;
   align-items: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.015);
   transition: var(--transition-smooth);
 }
 
 .input-container:focus-within {
   border-color: var(--primary-blue);
-  box-shadow: 0 10px 25px rgba(45, 85, 110, 0.08);
+  box-shadow: 0 8px 24px rgba(45, 85, 110, 0.08);
 }
 
 .chat-textarea {

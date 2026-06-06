@@ -271,15 +271,7 @@ function App() {
   // Clinical Profile Case summary memory state
   const [caseSummary, setCaseSummary] = useState('');
 
-  // Mindfulness states
-  const [breathingPhase, setBreathingPhase] = useState('inhale'); // inhale, hold, exhale
-  const [groundingChecks, setGroundingChecks] = useState({
-    see1: false, see2: false, see3: false, see4: false, see5: false,
-    feel1: false, feel2: false, feel3: false, feel4: false,
-    hear1: false, hear2: false, hear3: false,
-    smell1: false, smell2: false,
-    taste1: false
-  });
+
 
   const messagesEndRef = useRef(null);
   const chatInputRef = useRef(null);
@@ -316,10 +308,15 @@ function App() {
       fetchJournals();
       fetchCaseSummary(user.id);
     } else {
-      setConversations([]);
       setJournals([]);
       setCaseSummary('');
       clearChat();
+      const saved = localStorage.getItem('mindbridge_guest_conversations');
+      if (saved) {
+        setConversations(JSON.parse(saved));
+      } else {
+        setConversations([]);
+      }
     }
   }, [user]);
 
@@ -331,20 +328,7 @@ function App() {
   }, [showAuthModal, user]);
 
 
-  // Interactive Breathing Cycle Timer (4s Inhale, 4s Hold, 4s Exhale)
-  useEffect(() => {
-    if (activeTab !== 'mindfulness') return;
 
-    const interval = setInterval(() => {
-      setBreathingPhase(prev => {
-        if (prev === 'inhale') return 'hold';
-        if (prev === 'hold') return 'exhale';
-        return 'inhale';
-      });
-    }, 4000);
-
-    return () => clearInterval(interval);
-  }, [activeTab]);
 
   // --- API Integrations ---
 
@@ -374,7 +358,17 @@ function App() {
   };
 
   const loadConversation = async (convId) => {
-    if (!user) return;
+    if (!user) {
+      const localConvs = JSON.parse(localStorage.getItem('mindbridge_guest_conversations') || '[]');
+      const found = localConvs.find(c => c.id === convId);
+      if (found) {
+        setCurrentConvId(convId);
+        setMessages(found.messages);
+        setLastMetrics(null);
+        setActiveTab('chat');
+      }
+      return;
+    }
     setIsLoading(true);
     setError(null);
     setCurrentConvId(convId);
@@ -453,10 +447,39 @@ function App() {
     setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
 
+    let guestConvId = currentConvId;
+    if (!user) {
+      if (!guestConvId) {
+        guestConvId = Date.now();
+        setCurrentConvId(guestConvId);
+      }
+      
+      setConversations(prev => {
+        let updatedConvs = [...prev];
+        const existing = updatedConvs.find(c => c.id === guestConvId);
+        if (!existing) {
+          const title = query.slice(0, 30) + (query.length > 30 ? '...' : '');
+          updatedConvs = [
+            { id: guestConvId, title, messages: [userMessage] },
+            ...updatedConvs
+          ];
+        } else {
+          updatedConvs = updatedConvs.map(c => {
+            if (c.id === guestConvId) {
+              return { ...c, messages: [...c.messages, userMessage] };
+            }
+            return c;
+          });
+        }
+        localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+        return updatedConvs;
+      });
+    }
+
     try {
       const payload = {
         message: query,
-        conversation_id: currentConvId,
+        conversation_id: user ? currentConvId : null,
         user_id: user ? user.id : null
       };
 
@@ -472,19 +495,34 @@ function App() {
 
       const data = await response.json();
 
-      // Update current conversation ID if created dynamically
-      if (data.conversation_id && !currentConvId) {
+      // Update current conversation ID if created dynamically (for logged-in users)
+      if (user && data.conversation_id && !currentConvId) {
         setCurrentConvId(data.conversation_id);
         fetchConversations();
       }
 
-      // Add Assistant bubble
-      setMessages(prev => [...prev, {
+      const assistantMsg = {
         role: 'assistant',
         content: data.response,
         engine: data.engine,
         emotion: data.emotion
-      }]);
+      };
+
+      // Add Assistant bubble
+      setMessages(prev => [...prev, assistantMsg]);
+
+      if (!user) {
+        setConversations(prev => {
+          const updatedConvs = prev.map(c => {
+            if (c.id === guestConvId) {
+              return { ...c, messages: [...c.messages, assistantMsg] };
+            }
+            return c;
+          });
+          localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+          return updatedConvs;
+        });
+      }
 
       // Update metrics
       setLastMetrics({
@@ -496,11 +534,27 @@ function App() {
     } catch (err) {
       console.error(err);
       setError('Connection to backend lost. Please make sure the Python server is running.');
-      setMessages(prev => [...prev, {
+      
+      const fallbackMsg = {
         role: 'assistant',
         content: "I'm having trouble connecting to my backend brain, but I'm still here. How can I support you today?",
         engine: 'Offline Client Fallback'
-      }]);
+      };
+      
+      setMessages(prev => [...prev, fallbackMsg]);
+      
+      if (!user) {
+        setConversations(prev => {
+          const updatedConvs = prev.map(c => {
+            if (c.id === guestConvId) {
+              return { ...c, messages: [...c.messages, fallbackMsg] };
+            }
+            return c;
+          });
+          localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+          return updatedConvs;
+        });
+      }
     } finally {
       setIsLoading(false);
       setTimeout(() => chatInputRef.current?.focus(), 100);
@@ -611,21 +665,16 @@ function App() {
     }
   };
 
-  // --- Toggle Grounding checklist item ---
-  const toggleGrounding = (key) => {
-    setGroundingChecks(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
   return (
     <div className="app-container">
 
       {/* 1. LEFT PANEL: Sidebar */}
       <aside className="sidebar">
-        <div>
+        <div className="sidebar-top-wrapper">
           {/* Header & Logo */}
           <div className="sidebar-header">
-            <img src="/MTU-logo.jpg" alt="MindBridge Logo" className="sidebar-logo" />
-            <div>
+            <img src="/logo.png" alt="MindBridge Logo" className="sidebar-logo" />
+            <div className="logo-text-area">
               <h1 className="logo-title">MindBridge</h1>
               <p className="logo-subtitle">MTU Student Triage Companion</p>
             </div>
@@ -635,7 +684,7 @@ function App() {
           <button
             onClick={startNewChat}
             className="nav-item active-blue"
-            style={{ marginBottom: '20px', justifyContent: 'center', fontWeight: '700' }}
+            style={{ justifyContent: 'center', fontWeight: '700' }}
           >
             <Plus className="w-4 h-4" /> New Chat
           </button>
@@ -649,12 +698,6 @@ function App() {
               <BookOpen className="w-4 h-4" /> Journal
             </button>
             <button
-              onClick={() => setActiveTab('mindfulness')}
-              className={`nav-item ${activeTab === 'mindfulness' ? 'active-green' : ''}`}
-            >
-              <Wind className="w-4 h-4" /> Mindfulness
-            </button>
-            <button
               onClick={() => setShowSettingsModal(true)}
               className="nav-item"
             >
@@ -662,10 +705,10 @@ function App() {
             </button>
           </nav>
 
-          {/* Recent Conversations (Only if logged in) */}
-          {user && conversations.length > 0 && (
+          {/* Recent Chats */}
+          {conversations.length > 0 && (
             <div>
-              <p className="sidebar-section-title">Recent Conversations</p>
+              <p className="sidebar-section-title">Recent Chats</p>
               <div className="recent-list">
                 {conversations.map((c) => (
                   <button
@@ -831,12 +874,6 @@ function App() {
                       key={index}
                       className={`message-row ${isUser ? 'user' : 'assistant'}`}
                     >
-                      {!isUser && (
-                        <div className="message-avatar assistant">
-                          <Bot className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
-                        </div>
-                      )}
-
                       <div className="message-bubble-wrapper">
                         <div className={`message-bubble ${isUser ? 'user' : 'assistant'}`}>
                           {m.content}
@@ -846,21 +883,9 @@ function App() {
                           <div className="message-meta">
                             <MessageSquare className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
                             <span>Served via: <strong>{m.engine}</strong></span>
-                            {m.emotion && (
-                              <>
-                                <span style={{ width: '3px', height: '3px', borderRadius: '50%', backgroundColor: 'rgba(0,0,0,0.1)', display: 'inline-block' }}></span>
-                                <span>State: <strong style={{ color: 'var(--primary-blue)' }}>{m.emotion}</strong></span>
-                              </>
-                            )}
                           </div>
                         )}
                       </div>
-
-                      {isUser && (
-                        <div className="message-avatar user">
-                          <User className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -868,14 +893,13 @@ function App() {
                 {/* Loading indicator */}
                 {isLoading && (
                   <div className="message-row assistant">
-                    <div className="message-avatar assistant">
-                      <Bot className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                    </div>
-                    <div className="message-bubble assistant" style={{ padding: '8px 12px' }}>
-                      <div className="typing-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
+                    <div className="message-bubble-wrapper">
+                      <div className="message-bubble assistant" style={{ padding: '12px 0' }}>
+                        <div className="typing-dots">
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1019,80 +1043,7 @@ function App() {
         </main>
       )}
 
-      {/* VIEW C: MINDFULNESS VIEW */}
-      {activeTab === 'mindfulness' && (
-        <main className="main-content">
-          <InteractiveBackground />
-          <header className="main-header">
-            <div className="header-status">
-              <Wind className="w-5 h-5 text-[#2d556e]" />
-              <h2 className="header-status-title">Mindfulness Practice</h2>
-            </div>
-          </header>
 
-          <div className="mindfulness-view">
-            <div className="mindfulness-card-container">
-
-              {/* Interactive Breathing Guide */}
-              <div className="breathing-card">
-                <h3 className="dashboard-title" style={{ alignSelf: 'flex-start' }}>CBT Box Breathing Cycle</h3>
-                <p className="breathing-sub" style={{ alignSelf: 'flex-start' }}>
-                  Deep breathing activates the parasympathetic nervous system to lower heart rate and soothe acute panic.
-                </p>
-
-                <div className="breathing-bubble-track">
-                  <div className={`breathing-bubble-fill ${breathingPhase}`}>
-                    <span style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {breathingPhase === 'inhale' && 'Breathe In'}
-                      {breathingPhase === 'hold' && 'Hold'}
-                      {breathingPhase === 'exhale' && 'Breathe Out'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="breathing-inst">
-                  {breathingPhase === 'inhale' && 'Expand your belly, draw in calm.'}
-                  {breathingPhase === 'hold' && 'Suspend, let your body relax.'}
-                  {breathingPhase === 'exhale' && 'Release academic worries slowly.'}
-                </div>
-                <p className="sidebar-footer-text" style={{ marginTop: '8px' }}>Follow the bubble scale. Cycle resets every 4 seconds.</p>
-              </div>
-
-              {/* Grounding 5-4-3-2-1 checklist */}
-              <div className="grounding-list">
-                <h3 className="dashboard-title" style={{ marginBottom: '4px' }}>5-4-3-2-1 Grounding Checklist</h3>
-                <p className="breathing-sub" style={{ marginBottom: '16px' }}>
-                  An interactive exercise to anchor your thoughts when experiencing high stress.
-                </p>
-
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  {[
-                    { key: 'see5', text: "5: Identify 5 things you can SEE around you (e.g., pen, monitor)." },
-                    { key: 'feel4', text: "4: Feel 4 physical textures you can TOUCH (e.g., clothing, desk)." },
-                    { key: 'hear3', text: "3: Pay attention to 3 things you can HEAR (e.g., keyboard click, wind)." },
-                    { key: 'smell2', text: "2: Find 2 things you can SMELL (e.g., coffee, notebook)." },
-                    { key: 'taste1', text: "1: Focus on 1 thing you can TASTE." }
-                  ].map((item) => (
-                    <div
-                      key={item.key}
-                      onClick={() => toggleGrounding(item.key)}
-                      className="grounding-item-row"
-                    >
-                      <div className={`grounding-checkbox ${groundingChecks[item.key] ? 'checked' : ''}`}>
-                        {groundingChecks[item.key] && <Check className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} />}
-                      </div>
-                      <span className={`grounding-text ${groundingChecks[item.key] ? 'checked' : ''}`}>
-                        {item.text}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </main>
-      )}
 
       {/* MODAL: Settings */}
       {showSettingsModal && (
