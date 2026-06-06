@@ -306,6 +306,76 @@ function App() {
   // Clinical Profile Case summary memory state
   const [caseSummary, setCaseSummary] = useState('');
 
+  // Helper to format assistant responses containing Markdown bold and list structures
+  const parseInlineStyles = (text) => {
+    if (!text) return '';
+    const parts = text.split('**');
+    return parts.map((part, idx) => {
+      if (idx % 2 === 1) {
+        return <strong key={idx} style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{part}</strong>;
+      }
+      return part;
+    });
+  };
+
+  const formatMessageContent = (text) => {
+    if (!text) return '';
+    
+    const lines = text.split('\n');
+    let insideList = false;
+    const elements = [];
+    let currentListItems = [];
+
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      const isBullet = trimmed.startsWith('* ') || trimmed.startsWith('- ');
+      
+      if (isBullet) {
+        if (!insideList) {
+          insideList = true;
+          currentListItems = [];
+        }
+        const cleanContent = trimmed.substring(2);
+        currentListItems.push(cleanContent);
+      } else {
+        if (insideList) {
+          const listIndex = index - 1;
+          elements.push(
+            <ul key={`list-${listIndex}`} className="markdown-ul">
+              {currentListItems.map((item, itemIdx) => (
+                <li key={itemIdx}>{parseInlineStyles(item)}</li>
+              ))}
+            </ul>
+          );
+          insideList = false;
+          currentListItems = [];
+        }
+        
+        if (trimmed !== '') {
+          elements.push(
+            <p key={index} className="markdown-p">
+              {parseInlineStyles(line)}
+            </p>
+          );
+        } else {
+          elements.push(<div key={index} className="markdown-spacer" />);
+        }
+      }
+    });
+
+    if (insideList && currentListItems.length > 0) {
+      elements.push(
+        <ul key="list-end" className="markdown-ul">
+          {currentListItems.map((item, itemIdx) => (
+            <li key={itemIdx}>{parseInlineStyles(item)}</li>
+          ))}
+        </ul>
+      );
+    }
+
+    return elements;
+  };
+
 
 
   const messagesEndRef = useRef(null);
@@ -986,7 +1056,11 @@ function App() {
                     >
                       <div className="message-bubble-wrapper">
                         <div className={`message-bubble ${isUser ? 'user' : 'assistant'}`}>
-                          {m.content}
+                          {isUser ? (
+                            <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
+                          ) : (
+                            formatMessageContent(m.content)
+                          )}
                         </div>
 
                         {!isUser && m.engine && (
