@@ -23,6 +23,7 @@ import {
   Mic,
   ArrowUp,
   Check,
+  Copy,
   Info,
   HelpCircle,
   Lock,
@@ -306,6 +307,73 @@ function App() {
   // Clinical Profile Case summary memory state
   const [caseSummary, setCaseSummary] = useState('');
 
+  const [activeStreamingText, setActiveStreamingText] = useState('');
+  const [isTypingResponse, setIsTypingResponse] = useState(false);
+  const [copiedMessageIndex, setCopiedMessageIndex] = useState(null);
+  const typewriterIntervalRef = useRef(null);
+
+  const stopTypewriter = () => {
+    if (typewriterIntervalRef.current) {
+      clearInterval(typewriterIntervalRef.current);
+      typewriterIntervalRef.current = null;
+    }
+    setIsTypingResponse(false);
+    setActiveStreamingText('');
+  };
+
+  const handleCopyText = (text, index) => {
+    navigator.clipboard.writeText(text);
+    setCopiedMessageIndex(index);
+    setTimeout(() => {
+      setCopiedMessageIndex(null);
+    }, 2000);
+  };
+
+  const startTypewriterAnimation = (fullText, assistantMsg, data = null, activeGuestId = null) => {
+    stopTypewriter();
+    setIsTypingResponse(true);
+    let index = 0;
+    
+    typewriterIntervalRef.current = setInterval(() => {
+      if (index < fullText.length) {
+        const nextChunk = fullText.slice(index, index + 3);
+        setActiveStreamingText(prev => prev + nextChunk);
+        index += 3;
+      } else {
+        clearInterval(typewriterIntervalRef.current);
+        typewriterIntervalRef.current = null;
+        setIsTypingResponse(false);
+        setActiveStreamingText('');
+        
+        setMessages(prev => [...prev, assistantMsg]);
+
+        if (!user && activeGuestId) {
+          setConversations(prev => {
+            const updatedConvs = prev.map(c => {
+              if (c.id === activeGuestId) {
+                const shouldUpdateTitle = c.messages.filter(m => m.role === 'user').length === 1;
+                const updatedTitle = shouldUpdateTitle ? ((data && data.conversation_title) || c.title) : c.title;
+                return { ...c, title: updatedTitle, messages: [...c.messages, assistantMsg] };
+              }
+              return c;
+            });
+            localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+            return updatedConvs;
+          });
+        }
+      }
+    }, 15);
+  };
+
+  // Cleanup typewriter interval on unmount
+  useEffect(() => {
+    return () => {
+      if (typewriterIntervalRef.current) {
+        clearInterval(typewriterIntervalRef.current);
+      }
+    };
+  }, []);
+
   // Helper to format assistant responses containing Markdown bold and list structures
   const parseInlineStyles = (text) => {
     if (!text) return '';
@@ -396,7 +464,7 @@ function App() {
     if (activeTab === 'chat') {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isLoading, activeTab]);
+  }, [messages, isLoading, activeTab, activeStreamingText]);
 
   // Load user from localStorage on start
   useEffect(() => {
@@ -473,6 +541,7 @@ function App() {
   };
 
   const loadConversation = async (convId) => {
+    stopTypewriter();
     if (!user) {
       const localConvs = JSON.parse(localStorage.getItem('mindbridge_guest_conversations') || '[]');
       const found = localConvs.find(c => c.id === convId);
@@ -623,22 +692,9 @@ function App() {
         emotion: data.emotion
       };
 
-      // Add Assistant bubble
-      setMessages(prev => [...prev, assistantMsg]);
-
-      if (!user) {
-        setConversations(prev => {
-          const updatedConvs = prev.map(c => {
-            if (c.id === guestConvId) {
-              const updatedTitle = data.conversation_title || c.title;
-              return { ...c, title: updatedTitle, messages: [...c.messages, assistantMsg] };
-            }
-            return c;
-          });
-          localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
-          return updatedConvs;
-        });
-      }
+      // Turn off loading indicator and trigger typewriter streaming
+      setIsLoading(false);
+      startTypewriterAnimation(data.response, assistantMsg, data, guestConvId);
 
       // Update metrics
       setLastMetrics({
@@ -657,7 +713,8 @@ function App() {
         engine: 'Offline Client Fallback'
       };
       
-      setMessages(prev => [...prev, fallbackMsg]);
+      setIsLoading(false);
+      startTypewriterAnimation(fallbackMsg.content, fallbackMsg, null, guestConvId);
       
       if (!user) {
         setConversations(prev => {
@@ -685,6 +742,7 @@ function App() {
   };
 
   const startNewChat = () => {
+    stopTypewriter();
     setMessages([]);
     setCurrentConvId(null);
     setLastMetrics(null);
@@ -697,6 +755,7 @@ function App() {
   };
 
   const clearChat = () => {
+    stopTypewriter();
     setMessages([]);
     setCurrentConvId(null);
     setLastMetrics(null);
@@ -1027,7 +1086,7 @@ function App() {
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyPress}
                       placeholder="Tell me what's on your mind..."
-                      disabled={isLoading}
+                      disabled={isLoading || isTypingResponse}
                       className="chat-textarea"
                     />
                     <button className="mic-btn" title="Microphone (Decoration)" disabled>
@@ -1035,7 +1094,7 @@ function App() {
                     </button>
                     <button
                       onClick={() => handleSend()}
-                      disabled={isLoading || !input.trim()}
+                      disabled={isLoading || isTypingResponse || !input.trim()}
                       className="send-btn"
                     >
                       <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
@@ -1063,16 +1122,47 @@ function App() {
                           )}
                         </div>
 
-                        {!isUser && m.engine && (
-                          <div className="message-meta">
-                            <MessageSquare className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
-                            <span>Served via: <strong>{m.engine}</strong></span>
-                          </div>
-                        )}
+                        {/* Action Row containing metadata and copy button */}
+                        <div className="message-meta-row">
+                          {!isUser && m.engine && (
+                            <div className="message-meta" style={{ margin: 0 }}>
+                              <MessageSquare className="w-3 h-3" style={{ width: '12px', height: '12px' }} />
+                              <span>Served via: <strong>{m.engine}</strong></span>
+                            </div>
+                          )}
+                          <button
+                            onClick={() => handleCopyText(m.content, index)}
+                            className="message-meta-btn"
+                          >
+                            {copiedMessageIndex === index ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-600" style={{ width: '12px', height: '12px' }} />
+                                <span style={{ color: 'var(--accent-green-text)', fontWeight: '600' }}>Copied!</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" style={{ width: '14px', height: '14px' }} />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
                 })}
+
+                {/* Streaming active reply */}
+                {activeStreamingText && (
+                  <div className="message-row assistant">
+                    <div className="message-bubble-wrapper">
+                      <div className="message-bubble assistant">
+                        {formatMessageContent(activeStreamingText)}
+                        <span className="streaming-cursor">|</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Loading indicator */}
                 {isLoading && (
@@ -1104,7 +1194,7 @@ function App() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyPress}
                   placeholder="Tell me what's on your mind..."
-                  disabled={isLoading}
+                  disabled={isLoading || isTypingResponse}
                   className="chat-textarea"
                 />
                 <button className="mic-btn" title="Microphone (Decoration)" disabled>
@@ -1112,7 +1202,7 @@ function App() {
                 </button>
                 <button
                   onClick={() => handleSend()}
-                  disabled={isLoading || !input.trim()}
+                  disabled={isLoading || isTypingResponse || !input.trim()}
                   className="send-btn"
                 >
                   <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
