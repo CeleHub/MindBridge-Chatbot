@@ -25,7 +25,8 @@ import {
   Check,
   Info,
   HelpCircle,
-  Lock
+  Lock,
+  Search
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
@@ -248,6 +249,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [currentConvId, setCurrentConvId] = useState(null);
   const [conversations, setConversations] = useState([]);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [lastMetrics, setLastMetrics] = useState(null);
   const [error, setError] = useState(null);
 
@@ -525,7 +527,8 @@ function App() {
         setConversations(prev => {
           const updatedConvs = prev.map(c => {
             if (c.id === guestConvId) {
-              return { ...c, messages: [...c.messages, assistantMsg] };
+              const updatedTitle = data.conversation_title || c.title;
+              return { ...c, title: updatedTitle, messages: [...c.messages, assistantMsg] };
             }
             return c;
           });
@@ -675,6 +678,10 @@ function App() {
     }
   };
 
+  const filteredConversations = conversations.filter(c => 
+    c.title && c.title.toLowerCase().includes(chatSearchQuery.toLowerCase())
+  );
+
   return (
     <div className="app-container">
 
@@ -699,6 +706,18 @@ function App() {
             <Plus className="w-4 h-4" /> New Chat
           </button>
 
+          {/* Search bar */}
+          <div className="search-wrapper" style={{ position: 'relative', margin: '0 4px 10px' }}>
+            <Search className="search-icon" />
+            <input
+              type="text"
+              placeholder="Search chats..."
+              value={chatSearchQuery}
+              onChange={(e) => setChatSearchQuery(e.target.value)}
+              className="sidebar-search-input"
+            />
+          </div>
+
           {/* Navigation Links */}
           <nav className="nav-list">
             <button
@@ -720,16 +739,20 @@ function App() {
             <div>
               <p className="sidebar-section-title">Recent Chats</p>
               <div className="recent-list">
-                {conversations.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => loadConversation(c.id)}
-                    className={`recent-item ${currentConvId === c.id ? 'active' : ''}`}
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" style={{ flexShrink: 0 }} />
-                    <span className="recent-text">{c.title}</span>
-                  </button>
-                ))}
+                {filteredConversations.length === 0 ? (
+                  <div className="search-empty-text">No matches found</div>
+                ) : (
+                  filteredConversations.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => loadConversation(c.id)}
+                      className={`recent-item ${currentConvId === c.id ? 'active' : ''}`}
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" style={{ flexShrink: 0 }} />
+                      <span className="recent-text">{c.title}</span>
+                    </button>
+                  ))
+                )}
               </div>
             </div>
           )}

@@ -78,6 +78,34 @@ def update_user_case_summary_bg(user_id: int, conversation_id: int):
     except Exception as e:
         print(f"Error in background case summarization: {e}")
 
+def generate_conversation_title(message: str) -> str:
+    try:
+        # Use currently active key from CBTChatEngine
+        if hasattr(chat_engine, "gemini_keys") and chat_engine.gemini_keys:
+            key = chat_engine.gemini_keys[chat_engine.current_key_idx]
+            genai.configure(api_key=key)
+            
+        prompt = f"""
+        Generate a short, concise, and catchy title for a chat conversation that begins with the following message.
+        The title must be between 2 to 4 words.
+        Do not use quotation marks, punctuation, or introductory phrases.
+        
+        User Message: {message}
+        
+        Title:
+        """
+        
+        model = genai.GenerativeModel(model_name="gemini-2.5-flash")
+        response = model.generate_content(prompt)
+        title = response.text.strip().replace('"', '').replace("'", "")
+        # Limit length just in case
+        if not title or len(title) > 40:
+            title = message[:30] + ("..." if len(message) > 30 else "")
+        return title
+    except Exception as e:
+        print(f"Error generating chat title: {e}")
+        return message[:30] + ("..." if len(message) > 30 else "")
+
 # --- Pydantic Models ---
 
 class RegisterRequest(BaseModel):
@@ -101,6 +129,7 @@ class ChatResponse(BaseModel):
     probabilities: dict
     explanation: list
     conversation_id: Optional[int] = None
+    conversation_title: Optional[str] = None
 
 class ConvCreateRequest(BaseModel):
     user_id: int
@@ -183,12 +212,13 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         
         # C. Save to DB logs if session is active
         conv_id = request.conversation_id
-        if request.user_id:
-            # If no conversation exists, create one dynamically
-            if not conv_id:
-                title = request.message[:30] + ("..." if len(request.message) > 30 else "")
+        title = None
+        if not conv_id:
+            title = generate_conversation_title(request.message)
+            if request.user_id:
                 conv_id = db.create_conversation(request.user_id, title)
             
+        if request.user_id:
             # Save user prompt
             db.save_message(conv_id, "user", request.message, "Client Input", emotion)
             # Save assistant reply
@@ -203,7 +233,8 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
             emotion=emotion,
             probabilities=probabilities,
             explanation=explanation,
-            conversation_id=conv_id
+            conversation_id=conv_id,
+            conversation_title=title
         )
     except Exception as e:
         import traceback
