@@ -460,7 +460,7 @@ h1, h2, h3, h4 {
 /* Welcome Center Page */
 .welcome-container {
   max-w: 720px;
-  margin: 30px auto auto;
+  margin: 10vh auto auto;
   text-align: center;
   padding: 0 24px;
 }
