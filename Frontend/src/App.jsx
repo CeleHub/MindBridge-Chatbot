@@ -28,6 +28,7 @@ import {
   HelpCircle,
   Lock,
   Search,
+  Radio,
   Square,
   SquarePen,
   Volume2,
@@ -35,6 +36,12 @@ import {
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
+
+const COMMON_EMOJIS = [
+  '😊', '😢', '😔', '😭', '😠', '😮', '😨', '😴', 
+  '👍', '👎', '❤️', '💔', '✨', '🧘', '🧠', '🌟',
+  '🤗', '🙏', '💪', '🌸', '💬', '💤', '🌱', '☀️'
+];
 
 const FAQ_ITEMS = [
   {
@@ -261,6 +268,157 @@ const getEmotionColor = (emotion) => {
   return 'var(--color-neutral)';
 };
 
+const CustomVoicePlayer = ({ src }) => {
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [speed, setSpeed] = useState(1);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const onTimeUpdate = () => setCurrentTime(audio.currentTime);
+    const onLoadedMetadata = () => {
+      if (audio.duration && !isNaN(audio.duration) && isFinite(audio.duration)) {
+        setDuration(audio.duration);
+      }
+    };
+    const onDurationChange = () => {
+      if (audio.duration && !isNaN(audio.duration) && isFinite(audio.duration)) {
+        setDuration(audio.duration);
+      }
+    };
+    const onEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('durationchange', onDurationChange);
+    audio.addEventListener('ended', onEnded);
+
+    if (audio.duration && !isNaN(audio.duration) && isFinite(audio.duration)) {
+      setDuration(audio.duration);
+    }
+
+    return () => {
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('durationchange', onDurationChange);
+      audio.removeEventListener('ended', onEnded);
+    };
+  }, [src]);
+
+  const togglePlay = () => {
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      audioRef.current.play().catch(err => console.error("Play error:", err));
+      setIsPlaying(true);
+    }
+  };
+
+  const changeSpeed = () => {
+    if (!audioRef.current) return;
+    let nextSpeed = 1;
+    if (speed === 1) nextSpeed = 1.5;
+    else if (speed === 1.5) nextSpeed = 2;
+    else nextSpeed = 1;
+    
+    setSpeed(nextSpeed);
+    audioRef.current.playbackRate = nextSpeed;
+  };
+
+  const handleSeek = (e) => {
+    const value = parseFloat(e.target.value);
+    setCurrentTime(value);
+    if (audioRef.current) {
+      audioRef.current.currentTime = value;
+    }
+  };
+
+  const formatTime = (time) => {
+    if (isNaN(time) || !isFinite(time)) return "0:00";
+    const mins = Math.floor(time / 60);
+    const secs = Math.floor(time % 60);
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  };
+
+  return (
+    <div className="custom-voice-player">
+      <audio ref={audioRef} src={src} preload="metadata" />
+      
+      <div className="player-main-row" style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '10px' }}>
+        <button onClick={changeSpeed} className="speed-toggle-badge" type="button">
+          {speed}x
+        </button>
+        
+        <button onClick={togglePlay} className="play-pause-btn" type="button">
+          {isPlaying ? (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          )}
+        </button>
+
+        <div className="seek-container" style={{ flex: 1, position: 'relative', height: '24px', display: 'flex', alignItems: 'center' }}>
+          <div className="waveform-bar-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '2px', height: '100%', width: '100%' }}>
+            {Array.from({ length: 24 }).map((_, idx) => {
+              const progress = duration > 0 ? currentTime / duration : 0;
+              const barProgress = idx / 24;
+              const isPlayed = barProgress <= progress;
+              const heights = [6, 12, 18, 10, 14, 8, 16, 20, 10, 12, 6, 8, 14, 18, 16, 10, 8, 12, 14, 16, 20, 14, 10, 8];
+              const height = heights[idx % heights.length];
+              return (
+                <div 
+                  key={idx} 
+                  className={`waveform-bar ${isPlayed ? 'active' : ''}`}
+                  style={{
+                    width: '3px',
+                    height: `${height}px`,
+                    backgroundColor: isPlayed ? '#ffffff' : 'rgba(255, 255, 255, 0.4)',
+                    borderRadius: '1.5px',
+                    transition: 'background-color 0.1s'
+                  }}
+                />
+              );
+            })}
+          </div>
+          <input 
+            type="range" 
+            min="0" 
+            max={duration || 100} 
+            value={currentTime} 
+            onChange={handleSeek} 
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              opacity: 0,
+              cursor: 'pointer'
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="player-meta-row" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '11px', opacity: 0.8, marginTop: '4px' }}>
+        <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <span style={{ color: '#4fc3f7' }}>✓✓</span>
+        </span>
+      </div>
+    </div>
+  );
+};
+
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
@@ -318,6 +476,22 @@ function App() {
   const recognitionRef = useRef(null);
   const speechBaseTextRef = useRef('');
 
+  // Voice Note states & refs
+  const [recordingState, setRecordingState] = useState('idle'); // 'idle' | 'recording' | 'paused' | 'review'
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const [reviewAudioUrl, setReviewAudioUrl] = useState('');
+  const [reviewBlob, setReviewBlob] = useState(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const recordingTimerRef = useRef(null);
+
+  // Read Aloud Text-to-Speech voices
+  const [availableVoices, setAvailableVoices] = useState([]);
+  const [selectedVoiceName, setSelectedVoiceName] = useState('');
+
+  // Emoji picker state
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
   // Initialize SpeechRecognition Web API
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -353,6 +527,29 @@ function App() {
     }
   }, []);
 
+  // Initialize SpeechSynthesis Voices list
+  useEffect(() => {
+    if ('speechSynthesis' in window) {
+      const loadVoices = () => {
+        const voices = window.speechSynthesis.getVoices();
+        setAvailableVoices(voices);
+        
+        const savedVoice = localStorage.getItem('mindbridge_tts_voice');
+        if (savedVoice) {
+          setSelectedVoiceName(savedVoice);
+        } else {
+          const defaultVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Female')) || voices[0];
+          if (defaultVoice) {
+            setSelectedVoiceName(defaultVoice.name);
+          }
+        }
+      };
+      
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }, []);
+
   const toggleListening = () => {
     if (!recognitionRef.current) {
       alert("Speech recognition is not supported in this browser. Please use Chrome or Safari.");
@@ -370,6 +567,289 @@ function App() {
     }
   };
 
+  const formatDuration = (seconds) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
+  const startRecordingVoiceNote = async () => {
+    setError(null);
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch (e) {}
+    }
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+      
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+      
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        
+        if (mediaRecorderRef.current?.isCancelled) {
+          audioChunksRef.current = [];
+          setReviewBlob(null);
+          setReviewAudioUrl('');
+          return;
+        }
+        
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        if (audioBlob.size === 0) return;
+        
+        setReviewBlob(audioBlob);
+        setReviewAudioUrl(URL.createObjectURL(audioBlob));
+        setRecordingState('review');
+      };
+      
+      mediaRecorder.start();
+      setRecordingState('recording');
+      setRecordingDuration(0);
+      
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingDuration(prev => prev + 1);
+      }, 1000);
+      
+    } catch (err) {
+      console.error("Error accessing microphone:", err);
+      setError("Could not access microphone. Please check permission settings.");
+    }
+  };
+  
+  const pauseRecordingVoiceNote = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.pause();
+      setRecordingState('paused');
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+    }
+  };
+
+  const resumeRecordingVoiceNote = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'paused') {
+      mediaRecorderRef.current.resume();
+      setRecordingState('recording');
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingDuration(prev => prev + 1);
+      }, 1000);
+    }
+  };
+
+  const stopRecordingVoiceNote = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+  };
+
+  const cancelRecordingVoiceNote = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.isCancelled = true;
+      mediaRecorderRef.current.stop();
+    }
+    cleanupRecordingState();
+  };
+  
+  const cleanupRecordingState = () => {
+    setRecordingState('idle');
+    setReviewBlob(null);
+    setReviewAudioUrl('');
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+  };
+
+  const sendVoiceNoteAfterReview = async () => {
+    if (!reviewBlob) return;
+    const blobToSend = reviewBlob;
+    cleanupRecordingState();
+    await handleSendVoiceNote(blobToSend);
+  };
+
+  const handleSendVoiceNote = async (audioBlob) => {
+    setIsLoading(true);
+    setError(null);
+    
+    const formData = new FormData();
+    formData.append('file', audioBlob, 'voicenote.webm');
+    if (user) {
+      formData.append('user_id', user.id);
+      if (currentConvId) {
+        formData.append('conversation_id', currentConvId);
+      }
+    }
+    
+    const localAudioUrl = URL.createObjectURL(audioBlob);
+    
+    // We convert audio to base64 for offline guest storage persistence
+    const reader = new FileReader();
+    reader.readAsDataURL(audioBlob);
+    
+    let base64AudioData = '';
+    const base64Promise = new Promise((resolve) => {
+      reader.onloadend = () => {
+        base64AudioData = reader.result;
+        resolve(base64AudioData);
+      };
+    });
+    
+    await base64Promise;
+    
+    const userMessagePlaceholder = {
+      role: 'user',
+      content: `[AUDIO_NOTE] ${localAudioUrl}|Voice note (transcribing...)`
+    };
+    
+    setMessages(prev => [...prev, userMessagePlaceholder]);
+    
+    let guestConvId = currentConvId;
+    if (!user) {
+      if (!guestConvId) {
+        guestConvId = Date.now();
+        setCurrentConvId(guestConvId);
+      }
+      
+      const guestAudioMessage = {
+        role: 'user',
+        content: `[AUDIO_NOTE] ${base64AudioData}|Voice note`
+      };
+      
+      setConversations(prev => {
+        let updatedConvs = [...prev];
+        const existing = updatedConvs.find(c => c.id === guestConvId);
+        if (!existing) {
+          updatedConvs = [
+            { id: guestConvId, title: "Voice Note Chat", messages: [guestAudioMessage] },
+            ...updatedConvs
+          ];
+        } else {
+          updatedConvs = updatedConvs.map(c => {
+            if (c.id === guestConvId) {
+              return { ...c, messages: [...c.messages, guestAudioMessage] };
+            }
+            return c;
+          });
+        }
+        localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+        return updatedConvs;
+      });
+    }
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/chat/audio`, {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to connect to server');
+      }
+      
+      const data = await response.json();
+      
+      if (user && data.conversation_id && !currentConvId) {
+        setCurrentConvId(data.conversation_id);
+        fetchConversations();
+      }
+      
+      const finalUserMessage = {
+        role: 'user',
+        content: `[AUDIO_NOTE] ${user ? data.audio_path : base64AudioData}|${data.transcript || 'Voice note'}`
+      };
+      
+      setMessages(prev => {
+        const copy = [...prev];
+        for (let i = copy.length - 1; i >= 0; i--) {
+          if (copy[i].content.startsWith('[AUDIO_NOTE] ')) {
+            copy[i] = finalUserMessage;
+            break;
+          }
+        }
+        return copy;
+      });
+      
+      if (!user) {
+        setConversations(prev => {
+          const updatedConvs = prev.map(c => {
+            if (c.id === guestConvId) {
+              const updatedMessages = c.messages.map(m => {
+                if (m.content.startsWith('[AUDIO_NOTE] ') && m.content.endsWith('|Voice note')) {
+                  return finalUserMessage;
+                }
+                return m;
+              });
+              return { ...c, messages: updatedMessages };
+            }
+            return c;
+          });
+          localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+          return updatedConvs;
+        });
+      }
+      
+      const assistantMsg = {
+        role: 'assistant',
+        content: data.response,
+        engine: data.engine,
+        emotion: data.emotion
+      };
+      
+      setIsLoading(false);
+      startTypewriterAnimation(data.response, assistantMsg, data, guestConvId);
+      
+      setLastMetrics({
+        emotion: data.emotion,
+        probs: data.probabilities,
+        explanation: data.explanation
+      });
+      
+    } catch (err) {
+      console.error(err);
+      setError('Connection to backend lost. Please make sure the Python server is running.');
+      
+      const fallbackMsg = {
+        role: 'assistant',
+        content: "I'm having trouble connecting to my backend brain, but I'm still here. How can I support you today?",
+        engine: 'Offline Client Fallback'
+      };
+      
+      setIsLoading(false);
+      startTypewriterAnimation(fallbackMsg.content, fallbackMsg, null, guestConvId);
+      
+      if (!user) {
+        setConversations(prev => {
+          const updatedConvs = prev.map(c => {
+            if (c.id === guestConvId) {
+              return { ...c, messages: [...c.messages, fallbackMsg] };
+            }
+            return c;
+          });
+          localStorage.setItem('mindbridge_guest_conversations', JSON.stringify(updatedConvs));
+          return updatedConvs;
+        });
+      }
+    } finally {
+      setIsLoading(false);
+      setTimeout(() => chatInputRef.current?.focus(), 100);
+    }
+  };
+
   const stopTypewriter = () => {
     if (typewriterIntervalRef.current) {
       clearInterval(typewriterIntervalRef.current);
@@ -384,7 +864,17 @@ function App() {
   };
 
   const handleCopyText = (text, index) => {
-    navigator.clipboard.writeText(text);
+    let copyText = text;
+    if (text.startsWith('[AUDIO_NOTE] ')) {
+      const audioData = text.substring('[AUDIO_NOTE] '.length);
+      const idx = audioData.indexOf('|');
+      if (idx !== -1) {
+        copyText = audioData.substring(idx + 1);
+      } else {
+        copyText = "Voice Note";
+      }
+    }
+    navigator.clipboard.writeText(copyText);
     setCopiedMessageIndex(index);
     setTimeout(() => {
       setCopiedMessageIndex(null);
@@ -409,9 +899,14 @@ function App() {
         utterance.lang = 'en-US';
         
         const voices = window.speechSynthesis.getVoices();
-        const defaultVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Female'));
-        if (defaultVoice) {
-          utterance.voice = defaultVoice;
+        const chosenVoice = voices.find(v => v.name === selectedVoiceName);
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        } else {
+          const defaultVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Female'));
+          if (defaultVoice) {
+            utterance.voice = defaultVoice;
+          }
         }
 
         utterance.onend = () => {
@@ -465,11 +960,20 @@ function App() {
     }, 15);
   };
 
-  // Cleanup typewriter & SpeechSynthesis on unmount
+  // Cleanup typewriter, SpeechSynthesis & Voice Note recording on unmount
   useEffect(() => {
     return () => {
       if (typewriterIntervalRef.current) {
         clearInterval(typewriterIntervalRef.current);
+      }
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.isCancelled = true;
+          mediaRecorderRef.current.stop();
+        } catch (e) {}
       }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -1182,31 +1686,137 @@ function App() {
                 {/* Lifted Chat Input Bar for New Chat */}
                 <div className="lifted-chat-bar-wrapper">
                   <div className="input-container">
-                    <textarea
-                      ref={chatInputRef}
-                      rows={1}
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyDown={handleKeyPress}
-                      placeholder="Tell me what's on your mind..."
-                      disabled={isLoading || isTypingResponse}
-                      className="chat-textarea"
-                    />
-                    <button
-                      onClick={toggleListening}
-                      className={`mic-btn ${isListening ? 'listening' : ''}`}
-                      title={isListening ? "Listening..." : "Dictate (Voice-to-Text)"}
-                      disabled={isLoading || isTypingResponse}
-                    >
-                      <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                    </button>
-                    <button
-                      onClick={() => handleSend()}
-                      disabled={isLoading || isTypingResponse || !input.trim()}
-                      className="send-btn"
-                    >
-                      <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                    </button>
+                    {recordingState === 'recording' || recordingState === 'paused' ? (
+                      <>
+                        <div className="recording-status">
+                          <span className="recording-dot" style={{ backgroundColor: recordingState === 'paused' ? '#eab308' : '#ef4444' }}></span>
+                          <span className="recording-time">
+                            {recordingState === 'paused' ? 'Recording Paused' : 'Recording Voice Note'}... {formatDuration(recordingDuration)}
+                          </span>
+                          <div className="recording-waveform">
+                            <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                            <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                            <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                            <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                            <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={recordingState === 'paused' ? resumeRecordingVoiceNote : pauseRecordingVoiceNote}
+                          className="mic-btn"
+                          title={recordingState === 'paused' ? "Resume Recording" : "Pause Recording"}
+                        >
+                          {recordingState === 'paused' ? (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                          ) : (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                          )}
+                        </button>
+                        <button
+                          onClick={stopRecordingVoiceNote}
+                          className="mic-btn"
+                          title="Stop and Preview"
+                          style={{ color: '#dc2626' }}
+                        >
+                          <Square className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
+                        </button>
+                        <button
+                          onClick={cancelRecordingVoiceNote}
+                          className="mic-btn cancel-record-btn"
+                          title="Discard Recording"
+                        >
+                          <X className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                      </>
+                    ) : recordingState === 'review' ? (
+                      <>
+                        <div className="recording-status" style={{ flex: 1 }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-dim)', marginRight: '8px' }}>Preview voice note:</span>
+                          <audio src={reviewAudioUrl} controls style={{ height: '32px', maxWidth: '240px' }} />
+                        </div>
+                        <button
+                          onClick={cancelRecordingVoiceNote}
+                          className="mic-btn cancel-record-btn"
+                          title="Discard Note"
+                        >
+                          <X className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                        <button
+                          onClick={sendVoiceNoteAfterReview}
+                          className="send-btn stop-send-record-btn"
+                          title="Send Voice Note"
+                        >
+                          <Send className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <textarea
+                          ref={chatInputRef}
+                          rows={1}
+                          value={input}
+                          onChange={(e) => setInput(e.target.value)}
+                          onKeyDown={handleKeyPress}
+                          placeholder="Tell me what's on your mind..."
+                          disabled={isLoading || isTypingResponse}
+                          className="chat-textarea"
+                        />
+                        <button
+                          onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                          className="mic-btn"
+                          title="Choose Emoji"
+                          disabled={isLoading || isTypingResponse}
+                          style={{ marginRight: '4px' }}
+                        >
+                          <Smile className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                        <button
+                          onClick={toggleListening}
+                          className={`mic-btn ${isListening ? 'listening' : ''}`}
+                          title={isListening ? "Listening..." : "Dictate (Voice-to-Text)"}
+                          disabled={isLoading || isTypingResponse}
+                        >
+                          <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                        <button
+                          onClick={startRecordingVoiceNote}
+                          className="mic-btn"
+                          title="Record Voice Note"
+                          disabled={isLoading || isTypingResponse}
+                          style={{ marginRight: '8px' }}
+                        >
+                          <Radio className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                        <button
+                          onClick={() => handleSend()}
+                          disabled={isLoading || isTypingResponse || !input.trim()}
+                          className="send-btn"
+                        >
+                          <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
+                        
+                        {showEmojiPicker && (
+                          <div className="emoji-picker-popover">
+                            <div className="emoji-grid">
+                              {COMMON_EMOJIS.map(emoji => (
+                                <button
+                                  key={emoji}
+                                  type="button"
+                                  onClick={() => {
+                                    setInput(prev => prev + emoji);
+                                    setShowEmojiPicker(false);
+                                    chatInputRef.current?.focus();
+                                  }}
+                                  className="emoji-btn-item"
+                                >
+                                  {emoji}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
                   <p className="input-footnote">Everything you share is private and encrypted.</p>
                 </div>
@@ -1224,7 +1834,31 @@ function App() {
                       <div className="message-bubble-wrapper">
                         <div className={`message-bubble ${isUser ? 'user' : 'assistant'}`}>
                           {isUser ? (
-                            <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
+                            m.content.startsWith('[AUDIO_NOTE] ') ? (
+                              (() => {
+                                const audioData = m.content.substring('[AUDIO_NOTE] '.length);
+                                const idx = audioData.indexOf('|');
+                                let audioUrl = audioData;
+                                let transcript = '';
+                                if (idx !== -1) {
+                                  audioUrl = audioData.substring(0, idx);
+                                  transcript = audioData.substring(idx + 1);
+                                }
+                                const fullUrl = audioUrl.startsWith('data:') ? audioUrl : (audioUrl.startsWith('/uploads/') ? `${API_BASE_URL}${audioUrl}` : audioUrl);
+                                return (
+                                  <div className="voice-note-bubble-content">
+                                    <CustomVoicePlayer src={fullUrl} />
+                                    {transcript && (
+                                      <div className="voice-note-transcript">
+                                        <em>"{transcript}"</em>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()
+                            ) : (
+                              <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
+                            )
                           ) : (
                             formatMessageContent(m.content)
                           )}
@@ -1316,31 +1950,137 @@ function App() {
           {messages.length > 0 && (
             <footer className="chat-footer">
               <div className="input-container">
-                <textarea
-                  ref={chatInputRef}
-                  rows={1}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyPress}
-                  placeholder="Tell me what's on your mind..."
-                  disabled={isLoading || isTypingResponse}
-                  className="chat-textarea"
-                />
-                <button
-                  onClick={toggleListening}
-                  className={`mic-btn ${isListening ? 'listening' : ''}`}
-                  title={isListening ? "Listening..." : "Dictate (Voice-to-Text)"}
-                  disabled={isLoading || isTypingResponse}
-                >
-                  <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                </button>
-                <button
-                  onClick={() => handleSend()}
-                  disabled={isLoading || isTypingResponse || !input.trim()}
-                  className="send-btn"
-                >
-                  <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
-                </button>
+                {recordingState === 'recording' || recordingState === 'paused' ? (
+                  <>
+                    <div className="recording-status">
+                      <span className="recording-dot" style={{ backgroundColor: recordingState === 'paused' ? '#eab308' : '#ef4444' }}></span>
+                      <span className="recording-time">
+                        {recordingState === 'paused' ? 'Recording Paused' : 'Recording Voice Note'}... {formatDuration(recordingDuration)}
+                      </span>
+                      <div className="recording-waveform">
+                        <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                        <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                        <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                        <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                        <span className={`bar ${recordingState === 'paused' ? 'paused' : ''}`}></span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={recordingState === 'paused' ? resumeRecordingVoiceNote : pauseRecordingVoiceNote}
+                      className="mic-btn"
+                      title={recordingState === 'paused' ? "Resume Recording" : "Pause Recording"}
+                    >
+                      {recordingState === 'paused' ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                      )}
+                    </button>
+                    <button
+                      onClick={stopRecordingVoiceNote}
+                      className="mic-btn"
+                      title="Stop and Preview"
+                      style={{ color: '#dc2626' }}
+                    >
+                      <Square className="w-4 h-4" style={{ width: '16px', height: '16px' }} />
+                    </button>
+                    <button
+                      onClick={cancelRecordingVoiceNote}
+                      className="mic-btn cancel-record-btn"
+                      title="Discard Recording"
+                    >
+                      <X className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                  </>
+                ) : recordingState === 'review' ? (
+                  <>
+                    <div className="recording-status" style={{ flex: 1 }}>
+                      <span style={{ fontSize: '13px', color: 'var(--text-dim)', marginRight: '8px' }}>Preview voice note:</span>
+                      <audio src={reviewAudioUrl} controls style={{ height: '32px', maxWidth: '240px' }} />
+                    </div>
+                    <button
+                      onClick={cancelRecordingVoiceNote}
+                      className="mic-btn cancel-record-btn"
+                      title="Discard Note"
+                    >
+                      <X className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                    <button
+                      onClick={sendVoiceNoteAfterReview}
+                      className="send-btn stop-send-record-btn"
+                      title="Send Voice Note"
+                    >
+                      <Send className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <textarea
+                      ref={chatInputRef}
+                      rows={1}
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={handleKeyPress}
+                      placeholder="Tell me what's on your mind..."
+                      disabled={isLoading || isTypingResponse}
+                      className="chat-textarea"
+                    />
+                    <button
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      className="mic-btn"
+                      title="Choose Emoji"
+                      disabled={isLoading || isTypingResponse}
+                      style={{ marginRight: '4px' }}
+                    >
+                      <Smile className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                    <button
+                      onClick={toggleListening}
+                      className={`mic-btn ${isListening ? 'listening' : ''}`}
+                      title={isListening ? "Listening..." : "Dictate (Voice-to-Text)"}
+                      disabled={isLoading || isTypingResponse}
+                    >
+                      <Mic className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                    <button
+                      onClick={startRecordingVoiceNote}
+                      className="mic-btn"
+                      title="Record Voice Note"
+                      disabled={isLoading || isTypingResponse}
+                      style={{ marginRight: '8px' }}
+                    >
+                      <Radio className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                    <button
+                      onClick={() => handleSend()}
+                      disabled={isLoading || isTypingResponse || !input.trim()}
+                      className="send-btn"
+                    >
+                      <ArrowUp className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
+                    
+                    {showEmojiPicker && (
+                      <div className="emoji-picker-popover">
+                        <div className="emoji-grid">
+                          {COMMON_EMOJIS.map(emoji => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => {
+                                setInput(prev => prev + emoji);
+                                setShowEmojiPicker(false);
+                                chatInputRef.current?.focus();
+                              }}
+                              className="emoji-btn-item"
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
               <p className="input-footnote">Everything you share is private and encrypted.</p>
             </footer>
@@ -1480,6 +2220,39 @@ function App() {
                 >
                   {isAdminMode ? 'Enabled' : 'Disabled'}
                 </button>
+              </div>
+
+              <div className="modal-action-card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <h4 style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Read Aloud Voice</h4>
+                    <p style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Choose the voice for reading bot responses</p>
+                  </div>
+                </div>
+                <select
+                  value={selectedVoiceName}
+                  onChange={(e) => {
+                    setSelectedVoiceName(e.target.value);
+                    localStorage.setItem('mindbridge_tts_voice', e.target.value);
+                  }}
+                  className="voice-select-dropdown"
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--panel-border)',
+                    background: 'var(--bg-glass-card, #ffffff)',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    outline: 'none'
+                  }}
+                >
+                  {availableVoices.map((v, i) => (
+                    <option key={i} value={v.name}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {user && (

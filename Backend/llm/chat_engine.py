@@ -132,3 +132,56 @@ class CBTChatEngine:
                     self._init_gemini_client(history=old_history)
                     
         raise RuntimeError(f"All configured Gemini API keys failed. Last error: {last_exception}")
+
+    def get_response_audio(self, audio_bytes, mime_type, prompt):
+        """
+        Queries the LLM with audio bytes and a text prompt requesting structured JSON output.
+        JSON format includes emotion, probabilities, explanation, transcript, response.
+        """
+        # Set a fallback mime type if missing
+        if not mime_type or '/' not in mime_type:
+            mime_type = "audio/webm"
+            
+        num_keys = len(self.gemini_keys)
+        last_exception = None
+        for attempt in range(max(1, num_keys)):
+            if not self.gemini_keys:
+                break
+                
+            try:
+                if not hasattr(self, "chat_session") or self.chat_session is None:
+                    self._init_gemini_client()
+                
+                audio_part = {
+                    "mime_type": mime_type,
+                    "data": audio_bytes
+                }
+                
+                response = self.chat_session.send_message([audio_part, prompt])
+                data = json.loads(response.text.strip())
+                
+                if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
+                    return {
+                        "response": data["response"],
+                        "engine": f"Gemini (Primary AI - Key {self.current_key_idx + 1})",
+                        "emotion": data["emotion"],
+                        "probabilities": data["probabilities"],
+                        "explanation": data["explanation"],
+                        "transcript": data.get("transcript", "Audio Message")
+                    }
+            except Exception as e:
+                last_exception = e
+                print(f"Gemini Audio Level 1 Attempt {attempt + 1} Failed (Key Index {self.current_key_idx}): {e}")
+                if num_keys > 1:
+                    old_history = []
+                    if hasattr(self, "chat_session") and self.chat_session is not None:
+                        try:
+                            old_history = self.chat_session.history
+                        except Exception:
+                            pass
+                    
+                    self.current_key_idx = (self.current_key_idx + 1) % num_keys
+                    print(f"Rotating Gemini key to index {self.current_key_idx}...")
+                    self._init_gemini_client(history=old_history)
+                    
+        raise RuntimeError(f"All configured Gemini API keys failed for audio. Last error: {last_exception}")

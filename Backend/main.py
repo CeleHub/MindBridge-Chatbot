@@ -1,8 +1,10 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional, List
 import os
+import time
 import google.generativeai as genai
 from dotenv import load_dotenv
 
@@ -21,6 +23,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+UPLOAD_DIR = os.path.join(os.path.dirname(__file__), 'data', 'uploads')
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 # Initialize models
 try:
@@ -130,6 +136,8 @@ class ChatResponse(BaseModel):
     explanation: list
     conversation_id: Optional[int] = None
     conversation_title: Optional[str] = None
+    transcript: Optional[str] = None
+    audio_path: Optional[str] = None
 
 class ConvCreateRequest(BaseModel):
     user_id: int
@@ -235,6 +243,80 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
             explanation=explanation,
             conversation_id=conv_id,
             conversation_title=title
+        )
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/chat/audio", response_model=ChatResponse)
+async def chat_audio(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    conversation_id: Optional[int] = Form(None),
+    user_id: Optional[int] = Form(None)
+):
+    try:
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
+        filename = f"{int(time.time() * 1000)}.webm"
+        file_path = os.path.join(UPLOAD_DIR, filename)
+        
+        audio_bytes = await file.read()
+        with open(file_path, "wb") as f:
+            f.write(audio_bytes)
+            
+        audio_path_url = f"/uploads/{filename}"
+        
+        prompt = ""
+        if user_id:
+            summary = db.get_case_summary(user_id)
+            if summary:
+                prompt += f"[USER CASE HISTORY SUMMARY:\n{summary}]\n\n"
+        
+        prompt += """
+        Analyze the attached audio file.
+        Your tasks:
+        1. Transcribe the audio message exactly word-for-word. Place this transcription in the "transcript" key of the JSON response.
+        2. Perform Emotion Classification on the transcript (predict primary emotion, top 5 probabilities, and feature weights).
+        3. Formulate an empathetic, conversational CBT reply.
+        
+        Ensure your JSON response contains the "transcript" key alongside the other keys ("emotion", "probabilities", "explanation", "response").
+        """
+        
+        result = chat_engine.get_response_audio(audio_bytes, file.content_type or "audio/webm", prompt)
+        
+        response_text = result["response"]
+        engine_name = result["engine"]
+        emotion = result["emotion"]
+        probabilities = result["probabilities"]
+        explanation = result["explanation"]
+        transcript = result.get("transcript", "Audio Message")
+        
+        conv_id = conversation_id
+        title = None
+        
+        db_user_message_content = f"[AUDIO_NOTE] {audio_path_url}|{transcript}"
+        
+        if not conv_id:
+            title = generate_conversation_title(transcript)
+            if user_id:
+                conv_id = db.create_conversation(user_id, title)
+                
+        if user_id:
+            db.save_message(conv_id, "user", db_user_message_content, "Client Input", emotion)
+            db.save_message(conv_id, "assistant", response_text, engine_name, emotion)
+            background_tasks.add_task(update_user_case_summary_bg, user_id, conv_id)
+            
+        return ChatResponse(
+            response=response_text,
+            engine=engine_name,
+            emotion=emotion,
+            probabilities=probabilities,
+            explanation=explanation,
+            conversation_id=conv_id,
+            conversation_title=title,
+            transcript=transcript,
+            audio_path=audio_path_url
         )
     except Exception as e:
         import traceback

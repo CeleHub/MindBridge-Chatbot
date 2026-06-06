@@ -27,3 +27,6 @@ __pycache__/
 # Project specific
 test_all.py
 *.log
+
+# User Uploads
+data/uploads/
