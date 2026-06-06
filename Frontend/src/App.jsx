@@ -26,7 +26,8 @@ import {
   Info,
   HelpCircle,
   Lock,
-  Search
+  Search,
+  X
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
@@ -250,6 +251,8 @@ function App() {
   const [currentConvId, setCurrentConvId] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const searchInputRef = useRef(null);
   const [lastMetrics, setLastMetrics] = useState(null);
   const [error, setError] = useState(null);
 
@@ -707,16 +710,58 @@ function App() {
           </button>
 
           {/* Search bar */}
-          <div className="search-wrapper" style={{ position: 'relative', margin: '0 4px 10px' }}>
-            <Search className="search-icon" />
-            <input
-              type="text"
-              placeholder="Search chats..."
-              value={chatSearchQuery}
-              onChange={(e) => setChatSearchQuery(e.target.value)}
-              className="sidebar-search-input"
-            />
-          </div>
+          {(!isSearching && !chatSearchQuery) ? (
+            <button
+              onClick={() => {
+                setIsSearching(true);
+                setTimeout(() => {
+                  if (searchInputRef.current) {
+                    searchInputRef.current.focus();
+                  }
+                }, 50);
+              }}
+              className="nav-item search-trigger-btn"
+            >
+              <Search className="w-4 h-4" />
+              <span>Search chats</span>
+            </button>
+          ) : (
+            <div className="search-wrapper-active">
+              <Search className="search-icon-active" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder="Search chats..."
+                value={chatSearchQuery}
+                onChange={(e) => setChatSearchQuery(e.target.value)}
+                onBlur={() => {
+                  if (!chatSearchQuery) {
+                    setIsSearching(false);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setChatSearchQuery('');
+                    setIsSearching(false);
+                  }
+                }}
+                className="sidebar-search-active-input"
+              />
+              <button
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                }}
+                onClick={() => {
+                  setChatSearchQuery('');
+                  setIsSearching(false);
+                }}
+                className="search-clear-btn"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Navigation Links */}
           <nav className="nav-list">
