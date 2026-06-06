@@ -276,6 +276,16 @@ function App() {
   const messagesEndRef = useRef(null);
   const chatInputRef = useRef(null);
 
+  // Auto-focus the chat input textarea when landing or transitioning chat states
+  useEffect(() => {
+    if (activeTab === 'chat') {
+      const timer = setTimeout(() => {
+        chatInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [activeTab, currentConvId, messages.length]);
+
   // Auto scroll
   useEffect(() => {
     if (activeTab === 'chat') {
@@ -1334,16 +1344,15 @@ function App() {
                 <div>
                   <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>What is MindBridge?</h4>
                   <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                    MindBridge is a 24/7 supplementary triage companion for Mountain Top University students. It uses Cognitive Behavioral Therapy (CBT) and Mindfulness principles to help you process stress, anxiety, or heavy academic workloads.
+                    MindBridge is a 24/7 supplementary triage companion for Mountain Top University students. It uses Cognitive Behavioral Therapy (CBT) principles to help you process stress, anxiety, or heavy academic workloads.
                   </p>
                 </div>
 
                 <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
                   <h4 style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)', marginBottom: '6px' }}>How to interact:</h4>
                   <ul style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.6', paddingLeft: '20px', margin: 0 }}>
-                    <li><strong>Chat:</strong> Vent, request breathing guides, or reflect on automatic thoughts.</li>
+                    <li><strong>Chat:</strong> Vent, seek guidance, or reflect on academic stressors and thoughts.</li>
                     <li><strong>Journal:</strong> Log local private entries to track your emotions over time.</li>
-                    <li><strong>Mindfulness:</strong> Use the box breathing bubble or the 5-4-3-2-1 grounding check sheet.</li>
                   </ul>
                 </div>
 

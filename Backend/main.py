@@ -62,7 +62,7 @@ def update_user_case_summary_bg(user_id: int, conversation_id: int):
         Based on the new conversation, update the case summary. Keep it extremely concise (maximum 3 bullet points, under 80 words total) and focus ONLY on:
         1. Key triggers identified (e.g., exams, loneliness).
         2. Cognitive distortions noted (e.g., catastrophizing).
-        3. Coping/mindfulness strategies that worked.
+        3. Coping strategies that worked.
 
         Output ONLY the updated bulleted summary. Do not write intros or outros.
         """
