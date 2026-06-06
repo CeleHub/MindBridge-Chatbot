@@ -37,10 +37,81 @@ import {
 
 const API_BASE_URL = 'http://localhost:8000';
 
-const COMMON_EMOJIS = [
-  '😊', '😢', '😔', '😭', '😠', '😮', '😨', '😴', 
-  '👍', '👎', '❤️', '💔', '✨', '🧘', '🧠', '🌟',
-  '🤗', '🙏', '💪', '🌸', '💬', '💤', '🌱', '☀️'
+const EMOJI_CATEGORIES = [
+  {
+    name: 'Smileys',
+    icon: '😊',
+    emojis: [
+      '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', 
+      '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🥸', '🤩', '🥳', 
+      '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', 
+      '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🫣', '🤭', 
+      '🤫', '🤥', '😶', '😐', '😑', '😬', '🫨', '🫠', '😴', '😷', '🤒', '🤕', '🤢', '🤮', '😴'
+    ]
+  },
+  {
+    name: 'Gestures',
+    icon: '👍',
+    emojis: [
+      '👋', '🤚', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🫰', '🤟', '🤘', '🤙', '👈', '👉', 
+      '👆', '🖕', '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏',
+      '✍️', '💅', '🤳', '💪', '🦾', '🦿', '🦵', '🦶', '👂', '🦻', '👃', '🧠', '🫀', '🫁', '🦷', '🦴'
+    ]
+  },
+  {
+    name: 'Hearts',
+    icon: '❤️',
+    emojis: [
+      '❤️', '🩷', '🧡', '💛', '💚', '💙', '🩵', '💜', '🖤', '🩶', '🤍', '🤎', '💔', '❤️‍🔥', '❤️‍🩹', '❣️', 
+      '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '💌', '👑', '💄', '💍', '💼', '👓', '🕶️', '🧣'
+    ]
+  },
+  {
+    name: 'Animals',
+    icon: '🐱',
+    emojis: [
+      '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐽', '🐸', '🐵', 
+      '🙊', '🙉', '🙈', '🐔', '🐧', '🐦', '🐤', '🐣', '🐥', '🦆', '🦅', '🦉', '🦤', '🦇', '🐺', '🐗', 
+      '🐴', '🦄', '🐝', '🪱', '🐛', '🦋', '🐌', '🐞', '🐜', '🪰', '🪲', '🪳', '🦂', '🕷️', '🕸️', '🐢'
+    ]
+  },
+  {
+    name: 'Food',
+    icon: '🍎',
+    emojis: [
+      '🍏', '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', 
+      '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🫒', '🧄', '🧅', '🥔', '🍠', 
+      '🥐', '🥯', '🍞', '🥖', '🥨', '🧀', '🥚', '🍳', '🧈', '🥞', '🧇', '🥓', '🥩', '🍗', '🍖', '🌭', 
+      '🍔', '🍟', '🍕', '🥪', '🥙', '🧆', '🌮', '🌯', '🥗', '🥘', '🍲', '🥣', '🍣', '🍱', '🥟', '🍤'
+    ]
+  },
+  {
+    name: 'Activities',
+    icon: '⚽',
+    emojis: [
+      '⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍', 
+      '🏏', '🪃', '🥅', '⛳', '🪁', '🏹', '🎣', '🤿', '🥊', '🥋', '🎽', '🛹', '🛼', '🛷', '⛸️', '🥌', 
+      '🎯', '🪅', '🎮', '🕹️', '🎰', '🎲', '🧩', '🧸', '♠️', '♥️', '♦️', '♣️', '♟️', '🃏', '🎭', '🎨'
+    ]
+  },
+  {
+    name: 'Travel',
+    icon: '🚗',
+    emojis: [
+      '🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🛵', '🏍️', 
+      '🚲', '🛴', '🛹', '🚏', '⚓', '⛵', '🛶', '🚤', '🛳️', '⛴️', '🚢', '✈️', '🛫', '🛬', '🪂', 
+      '🚁', '🚟', '🚠', '🚀', '🛸', '🪐', '🌙', '☀️', '☁️', '🌧️', '⛈️', '❄️', '🔥', '💧', '🌈', '⚡'
+    ]
+  },
+  {
+    name: 'Objects',
+    icon: '💡',
+    emojis: [
+      '💡', '🔦', '🕯️', '🪙', '💵', '🪙', '🔌', '🔋', '💻', '🖥️', '🖨️', '⌨️', '🖱️', '📷', '🎥', '📼', 
+      '🔍', '🔎', '🛡️', '⚔️', '🗝️', '🔑', '🔒', '🔓', '🔏', '📦', '📯', '✉️', '📥', '📤', '📊', '📅', 
+      '🗑️', '🔨', '🪓', '🔧', '🪛', '⚙️', '🧱', '⛓️', '🩸', '💊', '🩹', '🩻', '🔭', '🔬', '💈', '🔭'
+    ]
+  }
 ];
 
 const FAQ_ITEMS = [
@@ -349,72 +420,41 @@ const CustomVoicePlayer = ({ src }) => {
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
+  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+
   return (
     <div className="custom-voice-player">
       <audio ref={audioRef} src={src} preload="metadata" />
       
-      <div className="player-main-row" style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '10px' }}>
-        <button onClick={changeSpeed} className="speed-toggle-badge" type="button">
-          {speed}x
-        </button>
-        
-        <button onClick={togglePlay} className="play-pause-btn" type="button">
-          {isPlaying ? (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-          ) : (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          )}
-        </button>
+      <button onClick={togglePlay} className="player-play-btn" type="button">
+        {isPlaying ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" />
+            <rect x="14" y="4" width="4" height="16" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        )}
+      </button>
 
-        <div className="seek-container" style={{ flex: 1, position: 'relative', height: '24px', display: 'flex', alignItems: 'center' }}>
-          <div className="waveform-bar-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '2px', height: '100%', width: '100%' }}>
-            {Array.from({ length: 24 }).map((_, idx) => {
-              const progress = duration > 0 ? currentTime / duration : 0;
-              const barProgress = idx / 24;
-              const isPlayed = barProgress <= progress;
-              const heights = [6, 12, 18, 10, 14, 8, 16, 20, 10, 12, 6, 8, 14, 18, 16, 10, 8, 12, 14, 16, 20, 14, 10, 8];
-              const height = heights[idx % heights.length];
-              return (
-                <div 
-                  key={idx} 
-                  className={`waveform-bar ${isPlayed ? 'active' : ''}`}
-                  style={{
-                    width: '3px',
-                    height: `${height}px`,
-                    backgroundColor: isPlayed ? '#ffffff' : 'rgba(255, 255, 255, 0.4)',
-                    borderRadius: '1.5px',
-                    transition: 'background-color 0.1s'
-                  }}
-                />
-              );
-            })}
-          </div>
-          <input 
-            type="range" 
-            min="0" 
-            max={duration || 100} 
-            value={currentTime} 
-            onChange={handleSeek} 
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              opacity: 0,
-              cursor: 'pointer'
-            }}
-          />
-        </div>
+      <div
+        className="player-seek-track"
+        onClick={(e) => {
+          if (!audioRef.current || !duration) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pct = (e.clientX - rect.left) / rect.width;
+          const newTime = pct * duration;
+          audioRef.current.currentTime = newTime;
+          setCurrentTime(newTime);
+        }}
+      >
+        <div className="player-seek-fill" style={{ width: `${progressPercent}%` }} />
       </div>
 
-      <div className="player-meta-row" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '11px', opacity: 0.8, marginTop: '4px' }}>
-        <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          <span style={{ color: '#4fc3f7' }}>✓✓</span>
-        </span>
-      </div>
+      <span className="player-time">{formatTime(duration > 0 ? duration - currentTime : duration)}</span>
+      <button onClick={changeSpeed} className="player-speed-btn" type="button">{speed}x</button>
     </div>
   );
 };
@@ -491,6 +531,7 @@ function App() {
 
   // Emoji picker state
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [activeEmojiCategory, setActiveEmojiCategory] = useState(0);
 
   // Initialize SpeechRecognition Web API
   useEffect(() => {
@@ -606,6 +647,12 @@ function App() {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         if (audioBlob.size === 0) return;
         
+        if (mediaRecorderRef.current?.sendDirectly) {
+          cleanupRecordingState();
+          handleSendVoiceNote(audioBlob);
+          return;
+        }
+        
         setReviewBlob(audioBlob);
         setReviewAudioUrl(URL.createObjectURL(audioBlob));
         setRecordingState('review');
@@ -649,6 +696,17 @@ function App() {
 
   const stopRecordingVoiceNote = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+  };
+
+  const sendVoiceNoteDirectly = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.sendDirectly = true;
       mediaRecorderRef.current.stop();
     }
     if (recordingTimerRef.current) {
@@ -1727,6 +1785,13 @@ function App() {
                         >
                           <X className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
                         </button>
+                        <button
+                          onClick={sendVoiceNoteDirectly}
+                          className="send-btn stop-send-record-btn"
+                          title="Send Now"
+                        >
+                          <Send className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                        </button>
                       </>
                     ) : recordingState === 'review' ? (
                       <>
@@ -1797,21 +1862,36 @@ function App() {
                         
                         {showEmojiPicker && (
                           <div className="emoji-picker-popover">
-                            <div className="emoji-grid">
-                              {COMMON_EMOJIS.map(emoji => (
+                            <div className="emoji-picker-tabs">
+                              {EMOJI_CATEGORIES.map((cat, idx) => (
                                 <button
-                                  key={emoji}
+                                  key={cat.name}
                                   type="button"
-                                  onClick={() => {
-                                    setInput(prev => prev + emoji);
-                                    setShowEmojiPicker(false);
-                                    chatInputRef.current?.focus();
-                                  }}
-                                  className="emoji-btn-item"
+                                  onClick={() => setActiveEmojiCategory(idx)}
+                                  className={`emoji-picker-tab-btn ${activeEmojiCategory === idx ? 'active' : ''}`}
+                                  title={cat.name}
                                 >
-                                  {emoji}
+                                  {cat.icon}
                                 </button>
                               ))}
+                            </div>
+                            <div className="emoji-picker-content">
+                              <div className="emoji-grid">
+                                {EMOJI_CATEGORIES[activeEmojiCategory].emojis.map((emoji, eidx) => (
+                                  <button
+                                    key={`${emoji}-${eidx}`}
+                                    type="button"
+                                    onClick={() => {
+                                      setInput(prev => prev + emoji.trim());
+                                      setShowEmojiPicker(false);
+                                      chatInputRef.current?.focus();
+                                    }}
+                                    className="emoji-btn-item"
+                                  >
+                                    {emoji.trim()}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         )}
@@ -1991,6 +2071,13 @@ function App() {
                     >
                       <X className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
                     </button>
+                    <button
+                      onClick={sendVoiceNoteDirectly}
+                      className="send-btn stop-send-record-btn"
+                      title="Send Now"
+                    >
+                      <Send className="w-4.5 h-4.5" style={{ width: '18px', height: '18px' }} />
+                    </button>
                   </>
                 ) : recordingState === 'review' ? (
                   <>
@@ -2061,21 +2148,36 @@ function App() {
                     
                     {showEmojiPicker && (
                       <div className="emoji-picker-popover">
-                        <div className="emoji-grid">
-                          {COMMON_EMOJIS.map(emoji => (
+                        <div className="emoji-picker-tabs">
+                          {EMOJI_CATEGORIES.map((cat, idx) => (
                             <button
-                              key={emoji}
+                              key={cat.name}
                               type="button"
-                              onClick={() => {
-                                setInput(prev => prev + emoji);
-                                setShowEmojiPicker(false);
-                                chatInputRef.current?.focus();
-                              }}
-                              className="emoji-btn-item"
+                              onClick={() => setActiveEmojiCategory(idx)}
+                              className={`emoji-picker-tab-btn ${activeEmojiCategory === idx ? 'active' : ''}`}
+                              title={cat.name}
                             >
-                              {emoji}
+                              {cat.icon}
                             </button>
                           ))}
+                        </div>
+                        <div className="emoji-picker-content">
+                          <div className="emoji-grid">
+                            {EMOJI_CATEGORIES[activeEmojiCategory].emojis.map((emoji, eidx) => (
+                              <button
+                                key={`${emoji}-${eidx}`}
+                                type="button"
+                                onClick={() => {
+                                  setInput(prev => prev + emoji.trim());
+                                  setShowEmojiPicker(false);
+                                  chatInputRef.current?.focus();
+                                }}
+                                className="emoji-btn-item"
+                              >
+                                {emoji.trim()}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     )}

@@ -2,8 +2,21 @@ import os
 import json
 import google.generativeai as genai
 from dotenv import load_dotenv
+from pydantic import BaseModel
+from typing import List, Dict
 
 load_dotenv()
+
+class ExplanationItem(BaseModel):
+    word: str
+    weight: float
+
+class CBTChatResponse(BaseModel):
+    emotion: str
+    probabilities: Dict[str, float]
+    explanation: List[ExplanationItem]
+    response: str
+    transcript: str
 
 class CBTChatEngine:
     def __init__(self):
@@ -56,7 +69,8 @@ class CBTChatEngine:
               "weight": float // A float score between -1.0 and 1.0 showing feature importance (positive for supporting, negative for countering)
             }
           ],
-          "response": string // Your empathetic, conversational CBT reply
+          "response": string, // Your empathetic, conversational CBT reply
+          "transcript": string // If the input contains an audio/voice note, transcribe it exactly word-for-word here. Otherwise, set this to an empty string "".
         }
         
         Note: The sum of probabilities for the top 5 emotions in the probabilities dictionary must be close to 1.0. Include up to 6 key words in the explanation list.
@@ -80,7 +94,10 @@ class CBTChatEngine:
             self.gemini_model = genai.GenerativeModel(
                 model_name="gemini-2.5-flash",
                 system_instruction=self.system_instruction,
-                generation_config={"response_mime_type": "application/json"}
+                generation_config={
+                    "response_mime_type": "application/json",
+                    "response_schema": CBTChatResponse
+                }
             )
             self.chat_session = self.gemini_model.start_chat(history=history or [])
             return True
