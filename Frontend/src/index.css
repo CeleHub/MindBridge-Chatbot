@@ -2189,3 +2189,252 @@ h4 {
 .player-speed-btn:hover {
   background: rgba(0, 0, 0, 0.1);
 }
+
+/* ---------------------------------------------------- */
+/* RESPONSIVE LAYOUTS & MOBILE BUTTONS                 */
+/* ---------------------------------------------------- */
+
+.sidebar-close-btn {
+  display: none;
+}
+
+.sidebar-toggle-btn {
+  display: none;
+}
+
+.dashboard-close-btn {
+  display: none;
+}
+
+/* Mobile/Tablet Breakpoint (up to 1024px) */
+@media (max-width: 1024px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 290px;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1100;
+    background: #ffffff;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 1050;
+    animation: modalFadeIn 0.3s ease-out;
+  }
+
+  .sidebar-close-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 6px;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+  }
+  
+  .sidebar-close-btn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: var(--text-primary);
+  }
+
+  .sidebar-toggle-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(45, 85, 110, 0.12);
+    border-radius: 10px;
+    color: var(--primary-blue);
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .sidebar-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  /* Fixed Dashboard Sidebar Overlay on mobile */
+  .dashboard-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 320px;
+    z-index: 1100;
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+    background-color: #ffffff;
+    animation: slide-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .dashboard-close-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 6px;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+  }
+  
+  .dashboard-close-btn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: var(--text-primary);
+  }
+
+  .main-header {
+    padding: 0 20px;
+    gap: 12px;
+  }
+
+  .welcome-container {
+    margin: 6vh auto auto;
+  }
+  
+  .welcome-title {
+    font-size: 26px;
+  }
+
+  .categories-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}
+
+/* Keyframes for sliding right dashboard */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Mobile Breakpoint (up to 768px) */
+@media (max-width: 768px) {
+  .categories-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-width: 400px;
+  }
+
+  .chat-area {
+    padding: 16px 20px;
+  }
+
+  .chat-footer {
+    padding: 12px 20px 20px;
+  }
+
+  .input-container {
+    padding: 6px 10px 6px 16px;
+    border-radius: 20px;
+  }
+
+  .chat-textarea {
+    font-size: 13.5px;
+  }
+
+  .modal-card {
+    padding: 24px;
+    border-radius: 20px;
+  }
+  
+  .modal-title {
+    font-size: 18px;
+  }
+  
+  .modal-header {
+    gap: 12px;
+  }
+  
+  .modal-icon-wrapper {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .modal-icon-wrapper svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Small Mobile Breakpoint (up to 480px) */
+@media (max-width: 480px) {
+  .main-header {
+    padding: 0 16px;
+  }
+  
+  .header-actions {
+    gap: 8px;
+  }
+  
+  .chat-area {
+    padding: 12px 16px;
+  }
+
+  .chat-footer {
+    padding: 8px 16px 16px;
+  }
+  
+  .welcome-title {
+    font-size: 22px;
+  }
+  
+  .welcome-desc {
+    font-size: 13.5px;
+    margin-bottom: 24px;
+  }
+  
+  .welcome-logo-wrapper {
+    width: 70px;
+    height: 70px;
+    margin-bottom: 16px;
+  }
+  
+  .input-footnote {
+    font-size: 10px;
+    margin-top: 6px;
+  }
+
+  .custom-voice-player {
+    width: 220px;
+  }
+
+  /* Optimize spacing in journal view for mobile */
+  .journal-view {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+  
+  .journal-sidebar {
+    width: 100%;
+    max-height: 180px;
+  }
+  
+  .journal-editor {
+    padding: 16px;
+  }
+}

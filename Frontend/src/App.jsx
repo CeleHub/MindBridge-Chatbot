@@ -32,7 +32,8 @@ import {
   Square,
   SquarePen,
   Volume2,
-  X
+  X,
+  Menu
 } from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000';
@@ -462,6 +463,9 @@ const CustomVoicePlayer = ({ src }) => {
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
+
+  // Mobile responsiveness
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Greeting state
   const [greeting, setGreeting] = useState('');
@@ -1511,22 +1515,33 @@ function App() {
 
   return (
     <div className="app-container">
+      {/* Mobile Sidebar backdrop overlay */}
+      {isSidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setIsSidebarOpen(false)} />
+      )}
 
       {/* 1. LEFT PANEL: Sidebar */}
-      <aside className="sidebar">
+      <aside className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-top-wrapper">
           {/* Header & Logo */}
           <div className="sidebar-header">
             <img src="/logo.png" alt="MindBridge Logo" className="sidebar-logo" />
-            <div className="logo-text-area">
+            <div className="logo-text-area" style={{ flexGrow: 1 }}>
               <h1 className="logo-title">MindBridge</h1>
               <p className="logo-subtitle">MTU Student Triage Companion</p>
             </div>
+            <button
+              onClick={() => setIsSidebarOpen(false)}
+              className="sidebar-close-btn"
+              title="Close Sidebar"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           {/* Action Button */}
           <button
-            onClick={startNewChat}
+            onClick={() => { startNewChat(); setIsSidebarOpen(false); }}
             className="new-chat-btn"
           >
             <SquarePen className="w-4 h-4" /> New chat
@@ -1589,13 +1604,13 @@ function App() {
           {/* Navigation Links */}
           <nav className="nav-list">
             <button
-              onClick={() => setActiveTab('journal')}
+              onClick={() => { setActiveTab('journal'); setIsSidebarOpen(false); }}
               className={`nav-item ${activeTab === 'journal' ? 'active-green' : ''}`}
             >
               <BookOpen className="w-4 h-4" /> Journal
             </button>
             <button
-              onClick={() => setShowSettingsModal(true)}
+              onClick={() => { setShowSettingsModal(true); setIsSidebarOpen(false); }}
               className="nav-item"
             >
               <Sliders className="w-4 h-4" /> Settings
@@ -1613,7 +1628,7 @@ function App() {
                   filteredConversations.map((c) => (
                     <button
                       key={c.id}
-                      onClick={() => loadConversation(c.id)}
+                      onClick={() => { loadConversation(c.id); setIsSidebarOpen(false); }}
                       className={`recent-item ${currentConvId === c.id ? 'active' : ''}`}
                     >
                       <MessageSquare className="w-3.5 h-3.5" style={{ flexShrink: 0 }} />
@@ -1628,18 +1643,18 @@ function App() {
 
         {/* Sidebar Footer */}
         <div className="sidebar-footer">
-          <button onClick={() => setShowCrisisModal(true)} className="sidebar-sos-btn">
+          <button onClick={() => { setShowCrisisModal(true); setIsSidebarOpen(false); }} className="sidebar-sos-btn">
             <ShieldAlert className="w-4 h-4" style={{ width: '15px', height: '15px' }} /> Urgent Help (SOS)
           </button>
 
           <div className="sidebar-footer-links">
-            <button className="nav-item nav-item-footer" onClick={() => setShowHelpModal(true)}>
+            <button className="nav-item nav-item-footer" onClick={() => { setShowHelpModal(true); setIsSidebarOpen(false); }}>
               <HelpCircle className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Help
             </button>
-            <button className="nav-item nav-item-footer" onClick={() => setShowFaqModal(true)}>
+            <button className="nav-item nav-item-footer" onClick={() => { setShowFaqModal(true); setIsSidebarOpen(false); }}>
               <Info className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> FAQs
             </button>
-            <button className="nav-item nav-item-footer" onClick={() => setShowPrivacyModal(true)}>
+            <button className="nav-item nav-item-footer" onClick={() => { setShowPrivacyModal(true); setIsSidebarOpen(false); }}>
               <Lock className="w-4 h-4" style={{ width: '14px', height: '14px' }} /> Privacy
             </button>
           </div>
@@ -1658,6 +1673,14 @@ function App() {
           <InteractiveBackground />
           {/* Header actions */}
           <header className="main-header">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="sidebar-toggle-btn"
+              title="Open Sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
             <div className="header-status">
               <div className="pulse-indicator"></div>
               <h2 className="header-status-title">MindBridge</h2>
@@ -2195,6 +2218,14 @@ function App() {
         <main className="main-content">
           <InteractiveBackground />
           <header className="main-header">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="sidebar-toggle-btn"
+              title="Open Sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
             <div className="header-status">
               <BookOpen className="w-5 h-5 text-[#2d556e]" />
               <h2 className="header-status-title">Personal Digital Journal</h2>
@@ -2389,9 +2420,18 @@ function App() {
       {/* 3. RIGHT PANEL: Explainability Dashboard (Toggled via settings) */}
       {isAdminMode && (
         <aside className="dashboard-sidebar">
-          <div className="dashboard-header">
-            <Sliders className="w-5 h-5 text-[#2d556e]" style={{ width: '20px', height: '20px' }} />
-            <h2 className="dashboard-title">Explainability Dashboard</h2>
+          <div className="dashboard-header" style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sliders className="w-5 h-5 text-[#2d556e]" style={{ width: '20px', height: '20px' }} />
+              <h2 className="dashboard-title">Explainability Dashboard</h2>
+            </div>
+            <button
+              onClick={() => setIsAdminMode(false)}
+              className="dashboard-close-btn"
+              title="Close Dashboard"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
           </div>
 
           {lastMetrics ? (
