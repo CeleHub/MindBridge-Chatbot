@@ -22,18 +22,15 @@ class CBTChatEngine:
     def __init__(self):
         # Load multiple keys from GEMINI_API_KEYS (comma separated list) or GEMINI_API_KEY
         gemini_keys_str = os.getenv("GEMINI_API_KEYS", "")
-        print(f"DIAGNOSTIC: Raw GEMINI_API_KEYS from env: {repr(gemini_keys_str)}")
         if gemini_keys_str:
             self.gemini_keys = [k.strip() for k in gemini_keys_str.split(",") if k.strip()]
         else:
             self.gemini_keys = []
             
         single_key = os.getenv("GEMINI_API_KEY", "")
-        print(f"DIAGNOSTIC: Raw GEMINI_API_KEY from env: {repr(single_key)}")
         if single_key and single_key not in self.gemini_keys:
             self.gemini_keys.append(single_key)
             
-        print(f"DIAGNOSTIC: Final self.gemini_keys list: {self.gemini_keys}")
         self.current_key_idx = 0
         
         # System instructions enforcing CBT, emotion categorization, and trigger weights
@@ -158,13 +155,11 @@ class CBTChatEngine:
         If the primary LLM fails, rotates key and retries.
         returns a dictionary with keys: response, engine, emotion, probabilities, explanation
         """
-        print(f"DIAGNOSTIC: get_response_json called. self.gemini_keys: {self.gemini_keys}")
         # --- TIER 1: GEMINI WITH ROTATION ---
         num_keys = len(self.gemini_keys)
         last_exception = None
         for attempt in range(max(1, num_keys)):
             if not self.gemini_keys:
-                print("DIAGNOSTIC: self.gemini_keys is empty inside loop! Breaking.")
                 break
                 
             try:
@@ -172,9 +167,7 @@ class CBTChatEngine:
                     self._init_gemini_client()
                 
                 response = self.chat_session.send_message(prompt)
-                print(f"DIAGNOSTIC: raw response text: {repr(response.text)}")
                 data = json.loads(response.text.strip())
-                print(f"DIAGNOSTIC: parsed JSON data: {data}")
                 
                 # Transform probabilities from array of objects to dict if necessary
                 if isinstance(data.get("probabilities"), list):

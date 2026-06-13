@@ -2437,4 +2437,8 @@ h4 {
   .journal-editor {
     padding: 16px;
   }
+
+  .dashboard-sidebar {
+    width: 100%;
+  }
 }
