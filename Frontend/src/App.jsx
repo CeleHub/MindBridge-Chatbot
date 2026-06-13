@@ -460,6 +460,24 @@ const CustomVoicePlayer = ({ src }) => {
   );
 };
 
+const suggestionsRow1 = [
+  { label: "📝 Exam prep stress", prompt: "I am feeling extremely stressed about preparing for my upcoming exams at MTU." },
+  { label: "🕒 Coursework deadlines", prompt: "I have so many assignments and coursework deadlines piling up. I feel overwhelmed." },
+  { label: "🏢 Adapting to hostel life", prompt: "I am having a hard time adjusting to MTU hostel roommate dynamics and hostel life." },
+  { label: "🧘 Quick breathing break", prompt: "I need a quick 5-minute mindfulness breathing exercise to calm down." },
+  { label: "🧠 Study burnout", prompt: "I feel completely burnt out from studying continuously and can't focus." },
+  { label: "🎓 Project defense nerves", prompt: "I am nervous and anxious about my final year project defense presentation." }
+];
+
+const suggestionsRow2 = [
+  { label: "🏠 Feeling homesick", prompt: "I am feeling homesick and lonely away from my family." },
+  { label: "📈 Disappointed by test grades", prompt: "I got a bad test score and feel disappointed and discouraged about my grades." },
+  { label: "💤 Sleep wind-down guide", prompt: "I need help sleeping. Can you guide me through a calming wind-down exercise?" },
+  { label: "🤝 Friendship & peer issues", prompt: "I'm struggling with peer relations and feeling anxious in social situations at university." },
+  { label: "📅 Class & chapel balance", prompt: "I'm finding it hard to manage my time between classes, study hours, and chapel services." },
+  { label: "💬 Just want to talk", prompt: "I just want to vent in a safe, non-judgmental space." }
+];
+
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
@@ -577,13 +595,15 @@ function App() {
     if ('speechSynthesis' in window) {
       const loadVoices = () => {
         const voices = window.speechSynthesis.getVoices();
-        setAvailableVoices(voices);
+        // Filter to only include English voices
+        const englishVoices = voices.filter(v => v.lang.toLowerCase().startsWith('en'));
+        setAvailableVoices(englishVoices);
         
         const savedVoice = localStorage.getItem('mindbridge_tts_voice');
         if (savedVoice) {
           setSelectedVoiceName(savedVoice);
         } else {
-          const defaultVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Female')) || voices[0];
+          const defaultVoice = englishVoices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Female')) || englishVoices[0];
           if (defaultVoice) {
             setSelectedVoiceName(defaultVoice.name);
           }
@@ -1728,39 +1748,58 @@ function App() {
                   This space is strictly for Mountain Top University students. Take a breath, and share what's on your mind. I'm here to listen and support you.
                 </p>
 
-                {/* Categories cards */}
-                <div className="categories-grid">
-                  <div
-                    onClick={() => handleSend("I'm feeling anxious. Let's do some grounding exercises.")}
-                    className="category-card"
-                  >
-                    <div className="category-icon green">
-                      <Wind className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
+                {/* Rolling student-inclined suggestions */}
+                <div className="rolling-suggestions-container">
+                  <div className="rolling-suggestions-row to-left">
+                    <div className="rolling-track">
+                      {suggestionsRow1.map((s, i) => (
+                        <button
+                          key={`row1-${i}`}
+                          onClick={() => handleSend(s.prompt)}
+                          className="suggestion-pill"
+                          type="button"
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                      {suggestionsRow1.map((s, i) => (
+                        <button
+                          key={`row1-dup-${i}`}
+                          onClick={() => handleSend(s.prompt)}
+                          className="suggestion-pill"
+                          aria-hidden="true"
+                          type="button"
+                        >
+                          {s.label}
+                        </button>
+                      ))}
                     </div>
-                    <h4 className="category-title">I'm feeling anxious</h4>
-                    <p className="category-desc">Gentle grounding exercises to find your center.</p>
                   </div>
 
-                  <div
-                    onClick={() => handleSend("I need help sleeping. Do you have calming wind-downs or guides?")}
-                    className="category-card"
-                  >
-                    <div className="category-icon blue">
-                      <Moon className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
+                  <div className="rolling-suggestions-row to-right">
+                    <div className="rolling-track">
+                      {suggestionsRow2.map((s, i) => (
+                        <button
+                          key={`row2-${i}`}
+                          onClick={() => handleSend(s.prompt)}
+                          className="suggestion-pill"
+                          type="button"
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                      {suggestionsRow2.map((s, i) => (
+                        <button
+                          key={`row2-dup-${i}`}
+                          onClick={() => handleSend(s.prompt)}
+                          className="suggestion-pill"
+                          aria-hidden="true"
+                          type="button"
+                        >
+                          {s.label}
+                        </button>
+                      ))}
                     </div>
-                    <h4 className="category-title">I need help sleeping</h4>
-                    <p className="category-desc">Calming sounds and guided wind-downs.</p>
-                  </div>
-
-                  <div
-                    onClick={() => handleSend("I just want to vent in a safe space.")}
-                    className="category-card"
-                  >
-                    <div className="category-icon gray">
-                      <MessageSquare className="w-5 h-5" style={{ width: '20px', height: '20px' }} />
-                    </div>
-                    <h4 className="category-title">Just want to talk</h4>
-                    <p className="category-desc">A safe, non-judgmental space to vent.</p>
                   </div>
                 </div>
 
@@ -1820,7 +1859,7 @@ function App() {
                       <>
                         <div className="recording-status" style={{ flex: 1 }}>
                           <span style={{ fontSize: '13px', color: 'var(--text-dim)', marginRight: '8px' }}>Preview voice note:</span>
-                          <audio src={reviewAudioUrl} controls style={{ height: '32px', maxWidth: '240px' }} />
+                          <CustomVoicePlayer src={reviewAudioUrl} />
                         </div>
                         <button
                           onClick={cancelRecordingVoiceNote}
@@ -2106,7 +2145,7 @@ function App() {
                   <>
                     <div className="recording-status" style={{ flex: 1 }}>
                       <span style={{ fontSize: '13px', color: 'var(--text-dim)', marginRight: '8px' }}>Preview voice note:</span>
-                      <audio src={reviewAudioUrl} controls style={{ height: '32px', maxWidth: '240px' }} />
+                      <CustomVoicePlayer src={reviewAudioUrl} />
                     </div>
                     <button
                       onClick={cancelRecordingVoiceNote}
