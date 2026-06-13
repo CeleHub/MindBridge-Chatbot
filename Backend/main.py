@@ -161,16 +161,22 @@ async def status():
 async def register(request: RegisterRequest):
     if not request.username.strip() or not request.password.strip() or not request.first_name.strip():
         raise HTTPException(status_code=400, detail="All fields are required")
-    user_id = db.register_user(request.username, request.password, request.first_name)
+    username_lower = request.username.strip().lower()
+    if not username_lower.endswith('@mtu.edu.ng'):
+        raise HTTPException(status_code=400, detail="Access restricted. Please use a valid MTU student email address ending with @mtu.edu.ng")
+    user_id = db.register_user(username_lower, request.password, request.first_name)
     if not user_id:
-        raise HTTPException(status_code=400, detail="Username is already taken")
-    return {"id": user_id, "username": request.username, "first_name": request.first_name}
+        raise HTTPException(status_code=400, detail="Email is already registered")
+    return {"id": user_id, "username": username_lower, "first_name": request.first_name}
 
 @app.post("/api/auth/login")
 async def login(request: LoginRequest):
-    user = db.authenticate_user(request.username, request.password)
+    username_lower = request.username.strip().lower()
+    if not username_lower.endswith('@mtu.edu.ng'):
+        raise HTTPException(status_code=400, detail="Access restricted. Please use a valid MTU student email address ending with @mtu.edu.ng")
+    user = db.authenticate_user(username_lower, request.password)
     if not user:
-        raise HTTPException(status_code=401, detail="Invalid username or password")
+        raise HTTPException(status_code=401, detail="Invalid email or password")
     return user
 
 # 2. Conversation Endpoints

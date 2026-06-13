@@ -1291,10 +1291,17 @@ function App() {
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
+    
+    const emailLower = authForm.username.trim().toLowerCase();
+    if (!emailLower.endsWith('@mtu.edu.ng')) {
+      setAuthError('Access restricted. Please use a valid MTU email address ending with @mtu.edu.ng');
+      return;
+    }
+
     const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
     const body = authMode === 'login'
-      ? { username: authForm.username, password: authForm.password }
-      : { username: authForm.username, password: authForm.password, first_name: authForm.firstName };
+      ? { username: emailLower, password: authForm.password }
+      : { username: emailLower, password: authForm.password, first_name: authForm.firstName };
 
     try {
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -1611,15 +1618,15 @@ function App() {
                   </div>
                 )}
 
-                <div className="form-group" style={{ marginBottom: '14px' }}>
-                  <label style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.03em', display: 'block', marginBottom: '6px' }}>Username</label>
+                 <div className="form-group" style={{ marginBottom: '14px' }}>
+                  <label style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.03em', display: 'block', marginBottom: '6px' }}>MTU Email (@mtu.edu.ng)</label>
                   <input
-                    type="text"
+                    type="email"
                     required
                     value={authForm.username}
                     onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
                     className="form-input"
-                    placeholder="alex123"
+                    placeholder="student@mtu.edu.ng"
                   />
                 </div>
 
@@ -3044,14 +3051,14 @@ function App() {
                   )}
 
                   <div className="form-group">
-                    <label>Username</label>
+                    <label>MTU Email (@mtu.edu.ng)</label>
                     <input
-                      type="text"
+                      type="email"
                       required
                       value={authForm.username}
                       onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
                       className="form-input"
-                      placeholder="alex123"
+                      placeholder="student@mtu.edu.ng"
                     />
                   </div>
 
