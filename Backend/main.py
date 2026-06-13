@@ -73,7 +73,7 @@ def update_user_case_summary_bg(user_id: int, conversation_id: int):
         Output ONLY the updated bulleted summary. Do not write intros or outros.
         """
         
-        model = genai.GenerativeModel(model_name="gemini-2.5-flash")
+        model = genai.GenerativeModel(model_name="gemini-flash-latest")
         response = model.generate_content(prompt)
         updated_summary = response.text.strip()
         
@@ -101,7 +101,7 @@ def generate_conversation_title(message: str) -> str:
         Title:
         """
         
-        model = genai.GenerativeModel(model_name="gemini-2.5-flash")
+        model = genai.GenerativeModel(model_name="gemini-flash-latest")
         response = model.generate_content(prompt)
         title = response.text.strip().replace('"', '').replace("'", "")
         # Limit length just in case

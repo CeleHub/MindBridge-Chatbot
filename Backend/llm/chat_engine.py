@@ -22,15 +22,18 @@ class CBTChatEngine:
     def __init__(self):
         # Load multiple keys from GEMINI_API_KEYS (comma separated list) or GEMINI_API_KEY
         gemini_keys_str = os.getenv("GEMINI_API_KEYS", "")
+        print(f"DIAGNOSTIC: Raw GEMINI_API_KEYS from env: {repr(gemini_keys_str)}")
         if gemini_keys_str:
             self.gemini_keys = [k.strip() for k in gemini_keys_str.split(",") if k.strip()]
         else:
             self.gemini_keys = []
             
         single_key = os.getenv("GEMINI_API_KEY", "")
+        print(f"DIAGNOSTIC: Raw GEMINI_API_KEY from env: {repr(single_key)}")
         if single_key and single_key not in self.gemini_keys:
             self.gemini_keys.append(single_key)
             
+        print(f"DIAGNOSTIC: Final self.gemini_keys list: {self.gemini_keys}")
         self.current_key_idx = 0
         
         # System instructions enforcing CBT, emotion categorization, and trigger weights
@@ -76,6 +79,50 @@ class CBTChatEngine:
         Note: The sum of probabilities for the top 5 emotions in the probabilities dictionary must be close to 1.0. Include up to 6 key words in the explanation list.
         """
         
+        # Define manual response schema dictionary for reliable structured generation
+        self.response_schema = {
+            "type": "OBJECT",
+            "properties": {
+                "emotion": {
+                    "type": "STRING",
+                    "description": "The primary emotional state chosen from a granular vocabulary."
+                },
+                "probabilities": {
+                    "type": "ARRAY",
+                    "description": "The top 5 most prominent emotional states for this message and their confidence floats.",
+                    "items": {
+                        "type": "OBJECT",
+                        "properties": {
+                            "emotion": {"type": "STRING", "description": "The name of the emotional state (e.g. Anxious)."},
+                            "probability": {"type": "NUMBER", "description": "Float value from 0.0 to 1.0."}
+                        },
+                        "required": ["emotion", "probability"]
+                    }
+                },
+                "explanation": {
+                    "type": "ARRAY",
+                    "description": "Key words from user input that strongly contributed to this emotion classification.",
+                    "items": {
+                        "type": "OBJECT",
+                        "properties": {
+                            "word": {"type": "STRING"},
+                            "weight": {"type": "NUMBER"}
+                        },
+                        "required": ["word", "weight"]
+                    }
+                },
+                "response": {
+                    "type": "STRING",
+                    "description": "Empathetic CBT-oriented response."
+                },
+                "transcript": {
+                    "type": "STRING",
+                    "description": "Transcription if audio, or empty string."
+                }
+            },
+            "required": ["emotion", "probabilities", "explanation", "response", "transcript"]
+        }
+        
         # Initialize Gemini client
         self._init_gemini_client()
         
@@ -92,11 +139,11 @@ class CBTChatEngine:
         try:
             genai.configure(api_key=key)
             self.gemini_model = genai.GenerativeModel(
-                model_name="gemini-2.5-flash",
+                model_name="gemini-flash-latest",
                 system_instruction=self.system_instruction,
                 generation_config={
                     "response_mime_type": "application/json",
-                    "response_schema": CBTChatResponse
+                    "response_schema": self.response_schema
                 }
             )
             self.chat_session = self.gemini_model.start_chat(history=history or [])
@@ -111,11 +158,13 @@ class CBTChatEngine:
         If the primary LLM fails, rotates key and retries.
         returns a dictionary with keys: response, engine, emotion, probabilities, explanation
         """
+        print(f"DIAGNOSTIC: get_response_json called. self.gemini_keys: {self.gemini_keys}")
         # --- TIER 1: GEMINI WITH ROTATION ---
         num_keys = len(self.gemini_keys)
         last_exception = None
         for attempt in range(max(1, num_keys)):
             if not self.gemini_keys:
+                print("DIAGNOSTIC: self.gemini_keys is empty inside loop! Breaking.")
                 break
                 
             try:
@@ -123,7 +172,18 @@ class CBTChatEngine:
                     self._init_gemini_client()
                 
                 response = self.chat_session.send_message(prompt)
+                print(f"DIAGNOSTIC: raw response text: {repr(response.text)}")
                 data = json.loads(response.text.strip())
+                print(f"DIAGNOSTIC: parsed JSON data: {data}")
+                
+                # Transform probabilities from array of objects to dict if necessary
+                if isinstance(data.get("probabilities"), list):
+                    data["probabilities"] = {
+                        item["emotion"]: item["probability"]
+                        for item in data["probabilities"]
+                        if isinstance(item, dict) and "emotion" in item and "probability" in item
+                    }
+                    
                 if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
                     return {
                         "response": data["response"],
@@ -132,6 +192,8 @@ class CBTChatEngine:
                         "probabilities": data["probabilities"],
                         "explanation": data["explanation"]
                     }
+                else:
+                    print("DIAGNOSTIC: Missing one of the required JSON keys!")
             except Exception as e:
                 last_exception = e
                 print(f"Gemini Level 1 Attempt {attempt + 1} Failed (Key Index {self.current_key_idx}): {e}")
@@ -177,6 +239,14 @@ class CBTChatEngine:
                 response = self.chat_session.send_message([audio_part, prompt])
                 data = json.loads(response.text.strip())
                 
+                # Transform probabilities from array of objects to dict if necessary
+                if isinstance(data.get("probabilities"), list):
+                    data["probabilities"] = {
+                        item["emotion"]: item["probability"]
+                        for item in data["probabilities"]
+                        if isinstance(item, dict) and "emotion" in item and "probability" in item
+                    }
+                    
                 if "emotion" in data and "response" in data and "probabilities" in data and "explanation" in data:
                     return {
                         "response": data["response"],
