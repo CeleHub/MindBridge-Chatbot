@@ -1155,18 +1155,44 @@ function App() {
     }
   }, [messages, isLoading, activeTab, activeStreamingText]);
 
-  // Load user from localStorage on start
+  // Load user from localStorage on start and handle midnight GMT boundary
   useEffect(() => {
     const cachedUser = localStorage.getItem('mindbridge_user');
+    const cachedLoginDate = localStorage.getItem('mindbridge_login_date_utc');
+    const todayDateUtc = new Date().toISOString().split('T')[0];
+
     if (cachedUser) {
-      try {
-        const parsed = JSON.parse(cachedUser);
-        setUser(parsed);
-      } catch (e) {
-        console.error(e);
+      if (cachedLoginDate && cachedLoginDate !== todayDateUtc) {
+        // Crossed 12am GMT boundary! Log out.
+        localStorage.removeItem('mindbridge_user');
+        localStorage.removeItem('mindbridge_login_date_utc');
+        setUser(null);
+      } else {
+        try {
+          const parsed = JSON.parse(cachedUser);
+          setUser(parsed);
+        } catch (e) {
+          console.error(e);
+        }
       }
     }
   }, []);
+
+  // Periodic check for 12am GMT logout boundary
+  useEffect(() => {
+    if (!user) return;
+    
+    const interval = setInterval(() => {
+      const cachedLoginDate = localStorage.getItem('mindbridge_login_date_utc');
+      const todayDateUtc = new Date().toISOString().split('T')[0];
+      
+      if (cachedLoginDate && cachedLoginDate !== todayDateUtc) {
+        handleLogout();
+      }
+    }, 15000); // Check every 15 seconds
+    
+    return () => clearInterval(interval);
+  }, [user]);
 
   // Fetch conversations and set greeting when user state changes
   useEffect(() => {
@@ -1285,6 +1311,10 @@ function App() {
       const data = await res.json();
       setUser(data);
       localStorage.setItem('mindbridge_user', JSON.stringify(data));
+      // Store current UTC date for midnight GMT logout boundary
+      const loginDate = new Date().toISOString().split('T')[0];
+      localStorage.setItem('mindbridge_login_date_utc', loginDate);
+      
       setShowAuthModal(false);
       setAuthForm({ username: '', password: '', firstName: '' });
     } catch (err) {
@@ -1295,6 +1325,7 @@ function App() {
   const handleLogout = () => {
     setUser(null);
     localStorage.removeItem('mindbridge_user');
+    localStorage.removeItem('mindbridge_login_date_utc');
     clearChat();
   };
 
@@ -1532,6 +1563,99 @@ function App() {
   const filteredConversations = conversations.filter(c => 
     c.title && c.title.toLowerCase().includes(chatSearchQuery.toLowerCase())
   );
+
+  if (!user) {
+    return (
+      <div className="landing-container">
+        <div className="landing-card-wrapper">
+          <div className="landing-hero-section">
+            <div className="landing-logo-container">
+              <img src="/logo.png" alt="MindBridge Logo" className="landing-logo" />
+            </div>
+            <h1 className="landing-title">MindBridge</h1>
+            <p className="landing-subtitle">MTU Student Triage Companion</p>
+            <p className="landing-description">
+              A private, secure space to analyze emotions, journal thoughts, and seek guidance using our advanced CBT chatbot.
+            </p>
+          </div>
+          
+          <div className="landing-auth-section">
+            <div className="landing-auth-card">
+              <h2 className="landing-auth-title">
+                {authMode === 'login' ? 'Welcome Back' : 'Create Account'}
+              </h2>
+              <p className="landing-auth-subtitle">
+                {authMode === 'login' 
+                  ? 'Sign in to access your chat history and journal' 
+                  : 'Register to get started with your private portal'}
+              </p>
+              
+              <form onSubmit={handleAuthSubmit} className="modal-form" style={{ marginTop: '16px' }}>
+                {authError && (
+                  <div className="auth-error-box">
+                    {authError}
+                  </div>
+                )}
+
+                {authMode === 'register' && (
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.03em', display: 'block', marginBottom: '6px' }}>First Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={authForm.firstName}
+                      onChange={(e) => setAuthForm({ ...authForm, firstName: e.target.value })}
+                      className="form-input"
+                      placeholder="Alex"
+                    />
+                  </div>
+                )}
+
+                <div className="form-group" style={{ marginBottom: '14px' }}>
+                  <label style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.03em', display: 'block', marginBottom: '6px' }}>Username</label>
+                  <input
+                    type="text"
+                    required
+                    value={authForm.username}
+                    onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
+                    className="form-input"
+                    placeholder="alex123"
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: '20px' }}>
+                  <label style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.03em', display: 'block', marginBottom: '6px' }}>Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={authForm.password}
+                    onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                    className="form-input"
+                    placeholder="••••••••"
+                  />
+                </div>
+
+                <button type="submit" className="auth-submit-btn" style={{ padding: '12px', background: 'var(--primary-blue)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '600', cursor: 'pointer', transition: 'background-color 0.2s', width: '100%' }}>
+                  {authMode === 'login' ? 'Login' : 'Sign Up'}
+                </button>
+              </form>
+
+              <p className="auth-toggle-text" style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center' }}>
+                {authMode === 'login' ? "Don't have an account? " : "Already have an account? "}
+                <button
+                  onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}
+                  className="auth-toggle-link"
+                  style={{ background: 'none', border: 'none', color: 'var(--primary-blue)', fontWeight: '700', cursor: 'pointer', padding: 0 }}
+                >
+                  {authMode === 'login' ? 'Register' : 'Login'}
+                </button>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">
