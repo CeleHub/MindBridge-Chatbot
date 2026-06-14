@@ -26,6 +26,28 @@ app.add_middleware(
 
 UPLOAD_DIR = os.path.join(os.path.dirname(__file__), 'data', 'uploads')
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+@app.get("/uploads/{filename}")
+async def get_uploaded_audio(filename: str):
+    try:
+        audio_data = db.get_voice_note(filename)
+        if audio_data:
+            from fastapi.responses import Response
+            media_type = "audio/webm"
+            if filename.endswith(".wav"):
+                media_type = "audio/wav"
+            elif filename.endswith(".mp3"):
+                media_type = "audio/mpeg"
+            return Response(content=audio_data, media_type=media_type)
+    except Exception as e:
+        print(f"Error reading voice note from database: {e}")
+        
+    file_path = os.path.join(UPLOAD_DIR, filename)
+    if os.path.exists(file_path):
+        from fastapi.responses import FileResponse
+        return FileResponse(file_path)
+        
+    raise HTTPException(status_code=404, detail="Audio file not found")
+
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 # Initialize models
@@ -270,6 +292,9 @@ async def chat_audio(
         audio_bytes = await file.read()
         with open(file_path, "wb") as f:
             f.write(audio_bytes)
+            
+        # Save to database for persistence across ephemeral container restarts
+        db.save_voice_note(filename, audio_bytes)
             
         audio_path_url = f"/uploads/{filename}"
         
