@@ -93,6 +93,7 @@ def update_user_case_summary_bg(user_id: int, conversation_id: int):
         3. Coping strategies that worked.
 
         Output ONLY the updated bulleted summary. Do not write intros or outros.
+        Do NOT use markdown formatting (such as double asterisks '**' or raw asterisks '*'). Use simple text labels (e.g., 'Key Triggers:') and plain text bullets with '• ' for each item.
         """
         
         model = genai.GenerativeModel(model_name="gemini-flash-latest")

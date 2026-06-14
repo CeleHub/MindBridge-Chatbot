@@ -478,6 +478,19 @@ const suggestionsRow2 = [
   { label: "💬 Just want to talk", prompt: "I just want to vent in a safe, non-judgmental space." }
 ];
 
+const formatCaseSummary = (text) => {
+  if (!text) return "";
+  let cleaned = text.replace(/\*\*/g, '');
+  cleaned = cleaned.split('\n').map(line => {
+    let trimmed = line.trim();
+    if (trimmed.startsWith('*')) {
+      return '• ' + trimmed.substring(1).trim();
+    }
+    return line;
+  }).join('\n');
+  return cleaned;
+};
+
 function App() {
   // Navigation & App Tab states: "chat", "journal", "mindfulness", "settings"
   const [activeTab, setActiveTab] = useState('chat');
@@ -2401,7 +2414,7 @@ function App() {
               <h2 className="header-status-title">Personal Digital Journal</h2>
             </div>
             {user && (
-              <button onClick={handleLogout} className="control-btn" style={{ width: 'auto', gap: '8px' }}>
+              <button onClick={handleLogout} className="journal-logout-btn">
                 <LogOut className="w-4 h-4" /> Logout
               </button>
             )}
@@ -2997,8 +3010,8 @@ function App() {
                   {/* Case memory history */}
                   <div className="case-summary-box">
                     <h4>AI Clinical Case File (Long-Term Memory)</h4>
-                    <div className="case-summary-box-content">
-                      {caseSummary || "No case summaries generated yet. Start chatting to build your clinical memory file."}
+                    <div className="case-summary-box-content" style={{ whiteSpace: 'pre-line' }}>
+                      {formatCaseSummary(caseSummary) || "No case summaries generated yet. Start chatting to build your clinical memory file."}
                     </div>
                   </div>
                 </div>
