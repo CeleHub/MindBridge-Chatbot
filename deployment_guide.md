@@ -90,3 +90,27 @@ To verify the migration and run your local environment directly against the clou
    - **Value**: Your Render Service URL (e.g., `https://mindbridge-backend.onrender.com`).
 6. Click **Deploy**.
 7. Once deployed, Vercel will provide you with a production URL for your frontend interface.
+
+---
+
+## 5. Uptime Monitoring (Optional - Keep Render Active)
+
+If you are using the **Render Free Tier**, the backend service automatically spin downs and goes to sleep after 15 minutes of inactivity. This causes the first request after a period of dormancy to take 30-50 seconds (cold start).
+
+You can use UptimeRobot to ping the service every 5 minutes and keep it active.
+
+### Step-by-Step:
+1. Register for a free account at [UptimeRobot](https://uptimerobot.com).
+2. On the main dashboard, click **Add New Monitor**.
+3. Configure the monitor details:
+   - **Monitor Type**: Select `HTTP(s)`
+   - **Friendly Name**: `MindBridge Backend`
+   - **URL (or IP)**: Paste your Render service URL with the status endpoint appended:
+     ```text
+     https://mindbridge-backend.onrender.com/api/status
+     ```
+     *(Make sure to replace `mindbridge-backend.onrender.com` with your actual Render service URL).*
+   - **Monitoring Interval**: Select `Every 5 minutes` (to ensure it stays awake within the 15-minute inactivity window).
+4. Select your email under **Alert Contacts** if you want email alerts when the backend goes down.
+5. Click **Create Monitor**.
+
