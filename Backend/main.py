@@ -174,9 +174,14 @@ class JournalSaveRequest(BaseModel):
 
 # --- API Endpoints ---
 
+@app.get("/")
+async def root():
+    return {"status": "ok", "message": "MindBridge Chatbot API is running"}
+
 @app.get("/api/status")
 async def status():
     return {"status": "ok", "project": "MindBridge Chatbot"}
+
 
 # 1. Auth Endpoints
 
