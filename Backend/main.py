@@ -174,11 +174,11 @@ class JournalSaveRequest(BaseModel):
 
 # --- API Endpoints ---
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     return {"status": "ok", "message": "MindBridge Chatbot API is running"}
 
-@app.get("/api/status")
+@app.api_route("/api/status", methods=["GET", "HEAD"])
 async def status():
     return {"status": "ok", "project": "MindBridge Chatbot"}
 
